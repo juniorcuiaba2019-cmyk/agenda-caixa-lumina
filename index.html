@@ -65,7 +65,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 4px;
 let S={user:null,services:[],professionals:[],appointments:[],ownerCode:null};
 let tab='inicio',authMode='login',showForm=false,formMode='quick',editing=null,msg='',msgOk=false,busy=false;
 let selectedDate=todayStr();
-let installPrompt=null;
+let installPrompt=null;let confirmState=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;render();});
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -148,7 +148,7 @@ function mainHtml(){
   else if(tab==='agenda')h+=agendaHtml();
   else if(tab==='caixa')h+=caixaHtml();
   else h+=ajustesHtml();
-  if(showForm)h+=formHtml();
+  if(showForm)h+=formHtml();if(confirmState)h+=confirmHtml();
   h+='<nav>'+navBtn('inicio','🏠 Início')+navBtn('agenda','📅 Agenda')+navBtn('caixa',u.isOwner?'💰 Caixa':'💰 Meu caixa')+navBtn('ajustes','⚙️ Ajustes')+'</nav>';
   return h;
 }
@@ -304,22 +304,22 @@ async function saveAppt(){
 async function delAppt(id){
   const a=S.appointments.find(x=>x.id===id);
   const ag=a&&a.status==='agendado';
-  if(!confirm(ag?'Cancelar este agendamento?':'Excluir este atendimento?'))return;
-  try{await api('deleteAppointment',{id});note(ag?'Agendamento cancelado.':'Atendimento excluído.');}catch(e){}
+  askConfirm(ag?'Cancelar este agendamento?':'Excluir este atendimento?',async()=>{
+  try{await api('deleteAppointment',{id});note(ag?'Agendamento cancelado.':'Atendimento excluído.');}catch(e){}});
 }
 async function savePro(id,isOwner){
   const data={id,isOwner,name:document.getElementById('proName'+id).value,password:document.getElementById('proPass'+id).value};
   if(!isOwner){data.role=document.getElementById('proRole'+id).value;data.commission=document.getElementById('proComm'+id).value;}
   try{await api('updateProfessional',data);note('Profissional salva ✅');}catch(e){}
 }
-async function delPro(id,name){if(!confirm('Remover '+name+'? Os atendimentos dela também serão apagados.'))return;try{await api('deleteProfessional',{id});note('Profissional removida.');}catch(e){}}
+function delPro(id,name){askConfirm('Remover '+name+'? Os atendimentos dela também serão apagados.',async()=>{try{await api('deleteProfessional',{id});note('Profissional removida.');}catch(e){}});}
 async function addPro(){
   try{await api('addProfessional',{name:document.getElementById('newProName').value,role:document.getElementById('newProRole').value,commission:document.getElementById('newProComm').value,password:document.getElementById('newProPass').value});note('Profissional cadastrada ✅');}catch(e){}
 }
 async function saveSvc(id,category){
   try{await api('updateService',{id,category,name:document.getElementById('svcName'+id).value,price:document.getElementById('svcPrice'+id).value});note('Serviço salvo ✅');}catch(e){}
 }
-async function delSvc(id){if(!confirm('Excluir este serviço?'))return;try{await api('deleteService',{id});note('Serviço excluído.');}catch(e){}}
+function delSvc(id){askConfirm('Excluir este serviço?',async()=>{try{await api('deleteService',{id});note('Serviço excluído.');}catch(e){}});}
 async function addSvc(){
   try{await api('addService',{category:document.getElementById('newSvcCat').value,name:document.getElementById('newSvcName').value,price:document.getElementById('newSvcPrice').value});note('Serviço adicionado ✅');}catch(e){}
 }
@@ -330,10 +330,10 @@ async function changeMyPass(){
   try{await api('changeMyPassword',{password:document.getElementById('myNewPass').value});note('Senha trocada ✅');}catch(e){}
 }
 async function delSelf(){
-  if(!confirm('Excluir a sua conta de dona? Você sairá do aplicativo.'))return;
-  try{await api('deleteSelf');tab='inicio';authMode='login';render();}catch(e){}
+  askConfirm('Excluir a sua conta de dona? Você sairá do aplicativo.',async()=>{
+  try{await api('deleteSelf');tab='inicio';authMode='login';render();}catch(e){}});
 }
-api('bootstrap').catch(()=>{});
+function askConfirm(text,fn){confirmState={text,fn};render();}function cancelConfirm(){confirmState=null;render();}async function doConfirm(){const c=confirmState;confirmState=null;render();if(c&&c.fn)await c.fn();}function confirmHtml(){return '<div class="modal"><div class="box"><h1 style="margin-top:0">Tem certeza?</h1><p class="mut">'+esc(confirmState.text)+'</p><button class="primary" onclick="doConfirm()">Sim, confirmar</button><div style="height:10px"></div><button class="ghost" onclick="cancelConfirm()">Não, voltar</button></div></div>';}api('bootstrap').catch(()=>{});
 </script>
 </body>
 </html>
