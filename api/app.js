@@ -33,7 +33,7 @@ async function ensureDb() {
   await sql`CREATE TABLE IF NOT EXISTS appointments (id SERIAL PRIMARY KEY, professional_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, service_id INT REFERENCES services(id) ON DELETE SET NULL, service_name TEXT NOT NULL, client_name TEXT NOT NULL DEFAULT '', date DATE NOT NULL, time TEXT NOT NULL DEFAULT '', price NUMERIC NOT NULL DEFAULT 0, commission_pct NUMERIC NOT NULL DEFAULT 50, payment TEXT NOT NULL DEFAULT 'Pix', status TEXT NOT NULL DEFAULT 'realizado', created_by INT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
   await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'realizado'`;
   await sql`CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)`;
-  await sql`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
+  await sql`DELETE FROM appointments WHERE date < ((now() AT TIME ZONE 'America/Manaus')::date - 90)`; await sql`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
   if (INITIAL_OWNER_CODE) {
     await sql`INSERT INTO settings (key, value) VALUES ('owner_code', ${INITIAL_OWNER_CODE}) ON CONFLICT (key) DO NOTHING`;
   }
