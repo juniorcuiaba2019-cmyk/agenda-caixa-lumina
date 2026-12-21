@@ -27,7 +27,7 @@ h1{font-size:22px;margin:16px 0 4px}h2{font-size:18px;margin:22px 0 10px;color:v
 .big{font-size:26px;font-weight:800;color:var(--gold2)}
 label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:600}
 input,select{width:100%;padding:15px;border-radius:14px;border:1px solid var(--line);background:#0f0d0a;color:var(--txt);font-size:17px;outline:none}
-input:focus,select:focus{border-color:var(--gold)}
+input:focus,select:focus{border-color:var(--gold)} .timepick{display:flex;align-items:center;gap:6px}.timepick input{text-align:center;padding:15px 2px;font-size:18px;font-weight:700}.timepick span{color:var(--gold);font-size:20px;font-weight:800}
 button{cursor:pointer;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:700;background:#2a2113;color:var(--gold2);border:1px solid var(--line);width:100%}
 button.primary{background:linear-gradient(135deg,var(--gold),#a87f1f);color:#171106;border:none}
 button.ghost{background:transparent}
@@ -153,7 +153,7 @@ function mainHtml(){
   return h;
 }
 function navBtn(id,label){return '<button class="'+(tab===id?'on':'')+'" onclick="setTab(\''+id+'\')">'+label+'</button>';}
-function setTab(t){tab=t;msg='';render();window.scrollTo(0,0);}
+async function refreshState(){if(!S.user||busy||showForm||editing||confirmState)return;try{const r=await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'bootstrap'})});const j=await r.json().catch(()=>({}));if(r.ok&&j.user){S=j;render();}}catch(e){}} function setTab(t){tab=t;msg='';render();window.scrollTo(0,0);refreshState();} document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshState();}); window.addEventListener('focus',refreshState); setInterval(refreshState,30000);
 async function logout(){try{await api('logout');}catch(e){}tab='inicio';render();}
 function homeHtml(){
   const today=doneDay(todayStr());
@@ -278,7 +278,7 @@ function formHtml(){
   const first=S.services[0];
   h+='<label for="qSvc">Serviço</label><select id="qSvc" onchange="qPrice.value=this.options[this.selectedIndex].dataset.price||\'\'">'+opts+'</select>';
   h+='<label for="qClient">Cliente</label><input id="qClient" placeholder="Nome da cliente" value="'+esc(e?e.clientName:'')+'">';
-  h+='<div class="row"><div><label for="qDate">Data</label><input id="qDate" type="date" value="'+(e?e.date:selectedDate)+'"></div><div><label for="qTime">Hora</label><input id="qTime" type="time" value="'+esc(e?e.time:'')+'"></div></div>';
+  h+='<div class="row"><div><label for="qDate">Data</label><input id="qDate" type="date" value="'+(e?e.date:selectedDate)+'"></div><div><label>Hora</label><div class="timepick"><input id="qHour" inputmode="numeric" pattern="[0-9]*" maxlength="2" aria-label="Hora" value="'+esc(e?e.time.split(':')[0].padStart(2,'0'):'09')+'"><span>:</span><input id="qMin" inputmode="numeric" pattern="[0-9]*" maxlength="2" aria-label="Minutos" value="'+esc(e?(e.time.split(':')[1]||'00'):'00')+'"></div></div></div>';
   if(formMode!=='quick'){
     const st=e?e.status:'agendado';
     h+='<label for="qStatus">Situação</label><select id="qStatus"><option value="agendado"'+(st==='agendado'?' selected':'')+'>📅 Agendado</option><option value="realizado"'+(st!=='agendado'?' selected':'')+'>✅ Realizado (entra no caixa)</option></select>';
@@ -291,7 +291,7 @@ function formHtml(){
   return h;
 }
 async function saveAppt(){
-  const data={serviceId:document.getElementById('qSvc').value,clientName:document.getElementById('qClient').value,date:document.getElementById('qDate').value,time:document.getElementById('qTime').value,price:document.getElementById('qPrice').value,payment:document.getElementById('qPay').value,status:formMode==='quick'?'realizado':document.getElementById('qStatus').value};
+  const data={serviceId:document.getElementById('qSvc').value,clientName:document.getElementById('qClient').value,date:document.getElementById('qDate').value,time:(document.getElementById('qHour').value.padStart(2,'0')+':'+document.getElementById('qMin').value.padStart(2,'0')),price:document.getElementById('qPrice').value,payment:document.getElementById('qPay').value,status:formMode==='quick'?'realizado':document.getElementById('qStatus').value};
   if(S.user.isOwner){const sel=document.getElementById('qPro');data.professionalId=sel?sel.value:'';}
   const mode=formMode;
   try{
