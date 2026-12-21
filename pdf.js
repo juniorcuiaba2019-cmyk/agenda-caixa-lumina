@@ -6,7 +6,7 @@
       .split('').map(function (c) { return c.charCodeAt(0) > 255 ? '' : c; }).join('')
       .replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
   }
-  function trunc(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, Math.max(1, n - 3)) + '...' : s; }
+  function trunc(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, Math.max(1, n - 3)) + '...' : s; }   function clienteTel(a) { var nome = (a && a.clientName) || '-'; var tel = a && a.clientPhone ? String(a.clientPhone).trim() : ''; if (!tel) return nome; var fmt = (typeof fmtPhone === 'function') ? fmtPhone(tel) : tel; return nome + ' - ' + fmt; }
   function texto(t, x, yy, size, bold, cor) {
     ops.push((cor || '0.08 0.08 0.08') + ' rg BT /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + x + ' ' + yy + ' Td (' + esc(t) + ') Tj ET');
   }
