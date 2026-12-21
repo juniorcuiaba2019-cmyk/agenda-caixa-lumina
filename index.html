@@ -71,7 +71,7 @@ function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 function fmtDate(s){if(!s)return '';const p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
-function weekRange(s){const p=s.split('-').map(Number);const d=new Date(p[0],p[1]-1,p[2]);const dow=d.getDay();const back=dow>=2?dow-2:dow+5;const tue=new Date(d);tue.setDate(d.getDate()-back);const sat=new Date(tue);sat.setDate(tue.getDate()+(dow===0?5:dow===1?6:4));const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');return{start:f(tue),end:f(sat)};}
+function fmtYmd(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');} function quinzenaRange(s){const p=s.split('-').map(Number);const last=new Date(p[0],p[1],0).getDate();if(p[2]<=15)return{start:fmtYmd(new Date(p[0],p[1]-1,1)),end:fmtYmd(new Date(p[0],p[1]-1,15)),num:1};return{start:fmtYmd(new Date(p[0],p[1]-1,16)),end:fmtYmd(new Date(p[0],p[1]-1,last)),num:2};} function quinzenaLabel(s){const q=quinzenaRange(s);const meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];const p=s.split('-').map(Number);return q.num+'ª quinzena de '+meses[p[1]-1]+'/'+p[0]+' ('+fmtDate(q.start)+' a '+fmtDate(q.end)+')';} function shiftQuinzena(dir){const q=quinzenaRange(selectedDate);const p=(dir<0?q.start:q.end).split('-').map(Number);selectedDate=fmtYmd(new Date(p[0],p[1]-1,p[2]+dir));render();}
 function roleLabel(r){return {manicure:'Manicure',cabeleireira:'Cabeleireira',depiladora:'Depiladora','podóloga':'Podóloga',dona:'Dona / recepção'}[r]||r;}
 async function api(action,data){
   busy=true;render();
@@ -126,7 +126,7 @@ async function submitAuth(){
 async function installApp(){if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;render();}
 function dayList(date){return S.appointments.filter(a=>a.date===date);}
 function doneDay(date){return dayList(date).filter(a=>a.status!=='agendado');}
-function weekList(){const w=weekRange(selectedDate);return S.appointments.filter(a=>a.date>=w.start&&a.date<=w.end&&a.status!=='agendado');}
+function quinzenaList(){const q=quinzenaRange(selectedDate);return S.appointments.filter(a=>a.date>=q.start&&a.date<=q.end&&a.status!=='agendado');}
 function total(list){return list.reduce((s,a)=>s+a.price,0);}
 function commTotal(list){return list.reduce((s,a)=>s+a.price*a.commissionPct/100,0);}
 function apptHtml(a){
@@ -158,17 +158,17 @@ async function logout(){try{await api('logout');}catch(e){}tab='inicio';render()
 function homeHtml(){
   const today=doneDay(todayStr());
   const scheduled=dayList(todayStr()).filter(a=>a.status==='agendado');
-  const week=(()=>{const keep=selectedDate;selectedDate=todayStr();const l=weekList();selectedDate=keep;return l;})();
+  const quin=(()=>{const keep=selectedDate;selectedDate=todayStr();const l=quinzenaList();selectedDate=keep;return l;})();
   let h='<h1>Olá, '+esc(S.user.name.split(' ')[0])+' 👋</h1>';
   h+='<button class="primary quick" onclick="openQuick()">⚡ Atendimento rápido</button>';
   h+='<div style="height:10px"></div><button onclick="openAgenda()">📅 Marcar na agenda</button>';
   h+='<div class="grid" style="margin-top:14px">';
   if(S.user.isOwner){
     h+='<div class="card"><div class="mut">Caixa de hoje</div><div class="big">'+money(total(today))+'</div><div class="small">'+today.length+' atendimento(s) realizado(s)</div></div>';
-    h+='<div class="card"><div class="mut">Comissões a pagar (semana)</div><div class="big">'+money(commTotal(week))+'</div><div class="small">Caixa da semana: '+money(total(week))+'</div></div>';
+    h+='<div class="card"><div class="mut">Comissões a pagar (quinzena)</div><div class="big">'+money(commTotal(quin))+'</div><div class="small">Caixa da quinzena: '+money(total(quin))+'</div></div>';
   }else{
     h+='<div class="card"><div class="mut">Você fez hoje</div><div class="big">'+money(total(today))+'</div><div class="small">'+today.length+' atendimento(s) realizado(s)</div></div>';
-    h+='<div class="card"><div class="mut">Sua comissão hoje</div><div class="big">'+money(commTotal(today))+'</div><div class="small">Na semana: '+money(commTotal(week))+'</div></div>';
+    h+='<div class="card"><div class="mut">Sua comissão hoje</div><div class="big">'+money(commTotal(today))+'</div><div class="small">Na quinzena: '+money(commTotal(quin))+'</div></div>';
   }
   h+='</div>';
   h+='<h2>'+(S.user.isOwner?'Agenda de hoje (todas)':'Sua agenda de hoje')+'</h2><div class="card">'+listHtml(scheduled,'Nenhum agendamento para hoje.')+'</div>';
@@ -185,29 +185,29 @@ function agendaHtml(){
   return h;
 }
 function caixaHtml(){
-  const w=weekRange(selectedDate);
-  const day=doneDay(selectedDate),week=weekList();
+  const w=quinzenaRange(selectedDate);
+  const day=doneDay(selectedDate),quin=quinzenaList();
   let h='<h1>'+(S.user.isOwner?'Caixa do salão':'Meu caixa')+'</h1>';
   h+='<p class="mut">O caixa conta somente atendimentos <b>realizados</b>. Agendamentos futuros não entram.</p>';
-  h+='<label for="caixaDate">Dia de referência</label><input id="caixaDate" type="date" value="'+selectedDate+'" onchange="selectedDate=this.value;render()">';
+  h+='<label for="caixaDate">Dia de referência</label><input id="caixaDate" type="date" value="'+selectedDate+'" onchange="selectedDate=this.value;render()">';   h+='<div class="row" style="margin-top:12px"><button onclick="shiftQuinzena(-1)">◀ Quinzena anterior</button><button onclick="shiftQuinzena(1)" '+(w.end>=todayStr()?'disabled':'')+'>Próxima quinzena ▶</button></div>';   h+='<p class="mut" style="text-align:center"><b>'+quinzenaLabel(selectedDate)+'</b></p>';
   h+='<div class="grid" style="margin-top:14px">';
   h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Caixa do dia':'Você fez no dia')+'</div><div class="big">'+money(total(day))+'</div><div class="small">'+fmtDate(selectedDate)+' · '+day.length+' atendimento(s)</div></div>';
-  h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Caixa da semana (ter–sáb)':'Você fez na semana (ter–sáb)')+'</div><div class="big">'+money(total(week))+'</div><div class="small">'+fmtDate(w.start)+' a '+fmtDate(w.end)+'</div></div>';
+  h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Caixa da quinzena':'Você fez na quinzena')+'</div><div class="big">'+money(total(quin))+'</div><div class="small">'+fmtDate(w.start)+' a '+fmtDate(w.end)+'</div></div>';
   h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Comissões do dia':'Sua comissão do dia')+'</div><div class="big">'+money(commTotal(day))+'</div></div>';
-  h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Comissões da semana':'Sua comissão da semana')+'</div><div class="big">'+money(commTotal(week))+'</div></div>';
+  h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Comissões da quinzena':'Sua comissão da quinzena')+'</div><div class="big">'+money(commTotal(quin))+'</div></div>';   if(S.user.isOwner){h+='<div class="card"><div class="mut">Fica pra casa (quinzena)</div><div class="big">'+money(total(quin)-commTotal(quin))+'</div><div class="small">Caixa da quinzena menos as comissões</div></div>';h+='<div class="card"><div class="mut">Fica pra casa (dia)</div><div class="big">'+money(total(day)-commTotal(day))+'</div></div>';}
   h+='</div>';
   if(S.user.isOwner){
-    h+='<h2>Comissões a pagar na semana</h2><div class="card">';
+    h+='<h2>Comissões a pagar na quinzena</h2><div class="card">';
     const pros=S.professionals.filter(p=>!p.isOwner);
     if(!pros.length)h+='<p class="mut">Nenhuma profissional cadastrada ainda.</p>';
     else{
-      h+='<table><tr><th>Profissional</th><th class="r">Fez</th><th class="r">Comissão</th></tr>';
-      pros.forEach(p=>{const l=week.filter(a=>a.professionalId===p.id);h+='<tr><td>'+esc(p.name)+'<div class="small">'+esc(roleLabel(p.role))+' · '+p.commission+'%</div></td><td class="r">'+money(total(l))+'</td><td class="r"><b>'+money(commTotal(l))+'</b></td></tr>';});
+      h+='<table><tr><th>Profissional</th><th class="r">Fez</th><th class="r">Recebe</th></tr>';
+      pros.forEach(p=>{const l=quin.filter(a=>a.professionalId===p.id);h+='<tr><td>'+esc(p.name)+'<div class="small">'+esc(roleLabel(p.role))+' · '+p.commission+'%</div></td><td class="r">'+money(total(l))+'</td><td class="r"><b>'+money(commTotal(l))+'</b></td></tr>';});
       h+='</table>';
     }
     h+='</div>';
   }
-  h+='<h2>Histórico da semana (terça a sábado)</h2><div class="card">'+listHtml(week,'Nenhum atendimento realizado nesta semana.')+'</div>';
+  h+='<h2>Histórico da quinzena</h2><div class="card">'+listHtml(quin,'Nenhum atendimento realizado nesta quinzena.')+'</div>';
   return h;
 }
 function roleOptions(current){
