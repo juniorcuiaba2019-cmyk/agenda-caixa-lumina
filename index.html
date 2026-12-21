@@ -97,7 +97,7 @@ function forcePassHtml(){let h=header();h+='<div class="card"><h1 style="margin-
     
     +'<button class="'+(authMode==='dona'?'on':'')+'" onclick="setAuth(\'dona\')">Sou a dona</button></div>';
   if(authMode==='login')h+='<p class="small">Ainda não tem login? Peça para a dona criar o seu em Ajustes → Equipe.</p>';h+='<label for="authName">Seu nome</label><input id="authName" autocomplete="name" placeholder="Ex.: Maria">';
-  if(authMode==='dona')h+='<label for="authEmail">Seu e-mail (para recuperar a senha)</label><input id="authEmail" type="email" autocomplete="email" placeholder="Ex.: voce@email.com">'; 
+  if(authMode==='dona')h+='<label for="authEmail">Seu E-mail (opcional, para recuperar a senha)</label><input id="authEmail" type="email" autocomplete="email" placeholder="Ex.: voce@email.com">'; 
   if(authMode==='dona'){
     h+='<label for="authCode">Código da dona</label><div class="pw"><input id="authCode" type="password" placeholder="Código entregue pelo Junior" autocomplete="off"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'authCode\',this)">👁️</button></div>';
     h+='<p class="small">Só quem tem o código cria a conta da dona/recepção, que vê o caixa inteiro e a agenda de todas.</p>';
@@ -218,7 +218,7 @@ function ajustesHtml(){
   }else{
     h+='<h2>Equipe</h2>';
     S.professionals.forEach(p=>{
-      h+='<div class="card"><label>Nome</label><input id="proName'+p.id+'" value="'+esc(p.name)+'">'; h+='<label>E-mail (para recuperar a senha)</label><input id="proEmail'+p.id+'" type="email" value="'+esc(p.email||'')+'" placeholder="Ex.: voce@email.com">';
+      h+='<div class="card"><label>Nome</label><input id="proName'+p.id+'" value="'+esc(p.name)+'">'; h+='<label>E-mail (opcional, para recuperar a senha)</label><input id="proEmail'+p.id+'" type="email" value="'+esc(p.email||'')+'" placeholder="Ex.: voce@email.com">';
       if(p.isOwner)h+='<p class="mut">Dona / recepção — vê tudo.</p>';else if(p.mustChangePassword)h+='<p class="mut">🔐 Senha temporária pendente: ela ainda vai criar a própria senha no primeiro acesso.</p>';
       else{
         h+='<label>Função</label><select id="proRole'+p.id+'">'+roleOptions(p.role)+'</select>';
@@ -230,7 +230,7 @@ function ajustesHtml(){
       h+='</div></div>';
     });
     h+='<div class="card"><h3>Cadastrar profissional</h3><p class="small">Só você cria o login das profissionais. Ela entra com o nome e a senha temporária e, no primeiro acesso, cria a própria senha.</p>';
-    h+='<label>Nome (login dela)</label><input id="newProName" placeholder="Nome que ela vai usar para entrar">';h+='<label>E-mail (opcional)</label><input id="newProEmail" type="email" placeholder="Para ela recuperar a senha">'; h+='<label>E-mail (para recuperar a senha)</label><input id="newProEmail" type="email" placeholder="Ex.: voce@email.com">';
+    h+='<label>Nome (login dela)</label><input id="newProName" placeholder="Nome que ela vai usar para entrar">'; h+='<label>E-mail (opcional, para recuperar a senha)</label><input id="newProEmail" type="email" placeholder="Ex.: voce@email.com">';
     h+='<label>Função</label><select id="newProRole">'+roleOptions('manicure')+'</select>';
     h+='<label>Comissão (%)</label><input id="newProComm" type="number" min="0" max="100" placeholder="Ex.: 60">';
     h+='<label>Senha temporária para ela entrar</label><div class="pw"><input id="newProPass" type="password" placeholder="Ex.: lumina123"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'newProPass\',this)">👁️</button></div>';
