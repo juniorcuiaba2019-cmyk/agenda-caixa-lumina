@@ -28,7 +28,7 @@ h1{font-size:22px;margin:16px 0 4px}h2{font-size:18px;margin:22px 0 10px;color:v
 label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:600}
 input,select{width:100%;padding:15px;border-radius:14px;border:1px solid var(--line);background:#0f0d0a;color:var(--txt);font-size:17px;outline:none}
 input:focus,select:focus{border-color:var(--gold)}
-button{cursor:pointer;border:none;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:700;background:#2a2113;color:var(--gold2);border:1px solid var(--line);width:100%}
+button{cursor:pointer;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:700;background:#2a2113;color:var(--gold2);border:1px solid var(--line);width:100%}
 button.primary{background:linear-gradient(135deg,var(--gold),#a87f1f);color:#171106;border:none}
 button.ghost{background:transparent}
 button.danger{background:transparent;color:var(--red);border-color:#5a2b24}
@@ -46,6 +46,9 @@ nav{position:fixed;left:0;right:0;bottom:0;background:rgba(12,10,8,.96);border-t
 nav button{background:transparent;border:none;color:var(--mut);font-size:13px;padding:10px 2px}
 nav button.on{color:var(--gold);background:#241b0e}
 .chip{display:inline-block;padding:5px 12px;border:1px solid var(--line);border-radius:999px;color:var(--gold2);font-size:13px;background:#171208}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.badge.ag{background:#3a2c10;color:var(--gold2);border:1px solid var(--gold)}
+.badge.ok{background:#17301a;color:#b9e7b9;border:1px solid #2d5a33}
 .msg{border-radius:14px;padding:13px 15px;margin:12px 0;font-size:15px;display:none}
 .msg.err{display:block;background:#3a1712;color:#ffb4a6;border:1px solid #6b2d22}
 .msg.ok{display:block;background:#17301a;color:#b9e7b9;border:1px solid #2d5a33}
@@ -60,7 +63,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 4px;
 <div class="wrap" id="app"><header><p class="logo">LUMINA</p><p class="sub">Agenda e Caixa</p></header><p class="mut" style="text-align:center">Carregando...</p></div>
 <script>
 let S={user:null,services:[],professionals:[],appointments:[],ownerCode:null};
-let tab='inicio',authMode='login',showQuick=false,msg='',msgOk=false,busy=false;
+let tab='inicio',authMode='login',showForm=false,formMode='quick',editing=null,msg='',msgOk=false,busy=false;
 let selectedDate=todayStr();
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;render();});
@@ -88,7 +91,7 @@ function header(){
 function render(){document.getElementById('app').innerHTML=S.user?mainHtml():loginHtml();}
 function loginHtml(){
   let h=header();
-  h+='<div class="card"><h1 style="margin-top:0">Bem-vinda ✨</h1><p class="mut">Cada profissional entra com o seu login e vê <b>somente as suas comissões</b>. A dona vê tudo.</p>';
+  h+='<div class="card"><h1 style="margin-top:0">Bem-vinda ✨</h1><p class="mut">Cada profissional entra com o seu login, marca a <b>sua própria agenda</b> e vê <b>somente as suas comissões</b>. A dona vê tudo.</p>';
   h+='<div class="seg">'
     +'<button class="'+(authMode==='login'?'on':'')+'" onclick="setAuth(\'login\')">Entrar</button>'
     +'<button class="'+(authMode==='pro'?'on':'')+'" onclick="setAuth(\'pro\')">Sou profissional</button>'
@@ -100,7 +103,7 @@ function loginHtml(){
   }
   if(authMode==='dona'){
     h+='<label for="authCode">Código da dona</label><input id="authCode" placeholder="Código entregue pelo Junior" autocomplete="off">';
-    h+='<p class="small">Só quem tem o código cria a conta da dona/recepção, que vê o caixa inteiro.</p>';
+    h+='<p class="small">Só quem tem o código cria a conta da dona/recepção, que vê o caixa inteiro e a agenda de todas.</p>';
   }
   h+='<label for="authPass">Senha</label><input id="authPass" type="password" autocomplete="current-password" placeholder="Sua senha">';
   const label=authMode==='login'?'Entrar':(authMode==='pro'?'Criar meu cadastro':'Criar conta da dona');
@@ -122,14 +125,19 @@ async function submitAuth(){
 }
 async function installApp(){if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;render();}
 function dayList(date){return S.appointments.filter(a=>a.date===date);}
-function weekList(){const w=weekRange(selectedDate);return S.appointments.filter(a=>a.date>=w.start&&a.date<=w.end);}
+function doneDay(date){return dayList(date).filter(a=>a.status!=='agendado');}
+function weekList(){const w=weekRange(selectedDate);return S.appointments.filter(a=>a.date>=w.start&&a.date<=w.end&&a.status!=='agendado');}
 function total(list){return list.reduce((s,a)=>s+a.price,0);}
 function commTotal(list){return list.reduce((s,a)=>s+a.price*a.commissionPct/100,0);}
 function apptHtml(a){
   const comm=a.price*a.commissionPct/100;
-  let sub=[a.clientName?('Cliente: '+esc(a.clientName)):'',S.user.isOwner?esc(a.professionalName):'',esc(a.payment),fmtDate(a.date)].filter(Boolean).join(' · ');
-  return '<div class="appt"><div><b>'+(a.time?esc(a.time)+' · ':'')+esc(a.serviceName)+'</b><div class="small">'+sub+'</div><div class="small">Comissão ('+a.commissionPct+'%): '+money(comm)+'</div></div>'
-    +'<div class="val"><b>'+money(a.price)+'</b><br><button class="del" aria-label="Excluir atendimento" title="Excluir atendimento" onclick="delAppt('+a.id+')">🗑️</button></div></div>';
+  const ag=a.status==='agendado';
+  let sub=[a.clientName?('Cliente: '+esc(a.clientName)):'',S.user.isOwner?esc(a.professionalName):'',ag?'':esc(a.payment),fmtDate(a.date)].filter(Boolean).join(' · ');
+  return '<div class="appt"><div><b>'+(a.time?esc(a.time)+' · ':'')+esc(a.serviceName)+'</b> <span class="badge '+(ag?'ag':'ok')+'">'+(ag?'📅 Agendado':'✅ Realizado')+'</span><div class="small">'+sub+'</div>'
+    +(ag?'':'<div class="small">Comissão ('+a.commissionPct+'%): '+money(comm)+'</div>')+'</div>'
+    +'<div class="val"><b>'+(a.price?money(a.price):'')+'</b><br>'
+    +'<button class="del" aria-label="Editar agendamento" title="Editar" onclick="editAppt('+a.id+')">✏️ Editar</button>'
+    +'<button class="del" aria-label="'+(ag?'Cancelar agendamento':'Excluir atendimento')+'" title="'+(ag?'Cancelar':'Excluir')+'" onclick="delAppt('+a.id+')">'+(ag?'✖️ Cancelar':'🗑️')+'</button></div></div>';
 }
 function listHtml(list,empty){return list.length?list.map(apptHtml).join(''):'<p class="mut">'+empty+'</p>';}
 function mainHtml(){
@@ -140,42 +148,47 @@ function mainHtml(){
   else if(tab==='agenda')h+=agendaHtml();
   else if(tab==='caixa')h+=caixaHtml();
   else h+=ajustesHtml();
-  if(showQuick)h+=quickHtml();
-  h+='<nav>'
-    +navBtn('inicio','🏠 Início')+navBtn('agenda','📅 Agenda')+navBtn('caixa',u.isOwner?'💰 Caixa':'💰 Meu caixa')+navBtn('ajustes','⚙️ Ajustes')
-    +'</nav>';
+  if(showForm)h+=formHtml();
+  h+='<nav>'+navBtn('inicio','🏠 Início')+navBtn('agenda','📅 Agenda')+navBtn('caixa',u.isOwner?'💰 Caixa':'💰 Meu caixa')+navBtn('ajustes','⚙️ Ajustes')+'</nav>';
   return h;
 }
 function navBtn(id,label){return '<button class="'+(tab===id?'on':'')+'" onclick="setTab(\''+id+'\')">'+label+'</button>';}
 function setTab(t){tab=t;msg='';render();window.scrollTo(0,0);}
 async function logout(){try{await api('logout');}catch(e){}tab='inicio';render();}
 function homeHtml(){
-  const today=dayList(todayStr());
+  const today=doneDay(todayStr());
+  const scheduled=dayList(todayStr()).filter(a=>a.status==='agendado');
   const week=(()=>{const keep=selectedDate;selectedDate=todayStr();const l=weekList();selectedDate=keep;return l;})();
   let h='<h1>Olá, '+esc(S.user.name.split(' ')[0])+' 👋</h1>';
   h+='<button class="primary quick" onclick="openQuick()">⚡ Atendimento rápido</button>';
+  h+='<div style="height:10px"></div><button onclick="openAgenda()">📅 Marcar na agenda</button>';
   h+='<div class="grid" style="margin-top:14px">';
   if(S.user.isOwner){
-    h+='<div class="card"><div class="mut">Caixa de hoje</div><div class="big">'+money(total(today))+'</div><div class="small">'+today.length+' atendimento(s)</div></div>';
+    h+='<div class="card"><div class="mut">Caixa de hoje</div><div class="big">'+money(total(today))+'</div><div class="small">'+today.length+' atendimento(s) realizado(s)</div></div>';
     h+='<div class="card"><div class="mut">Comissões a pagar (semana)</div><div class="big">'+money(commTotal(week))+'</div><div class="small">Caixa da semana: '+money(total(week))+'</div></div>';
   }else{
-    h+='<div class="card"><div class="mut">Você fez hoje</div><div class="big">'+money(total(today))+'</div><div class="small">'+today.length+' atendimento(s)</div></div>';
+    h+='<div class="card"><div class="mut">Você fez hoje</div><div class="big">'+money(total(today))+'</div><div class="small">'+today.length+' atendimento(s) realizado(s)</div></div>';
     h+='<div class="card"><div class="mut">Sua comissão hoje</div><div class="big">'+money(commTotal(today))+'</div><div class="small">Na semana: '+money(commTotal(week))+'</div></div>';
   }
   h+='</div>';
-  h+='<h2>'+(S.user.isOwner?'Atendimentos de hoje':'Seus atendimentos de hoje')+'</h2><div class="card">'+listHtml(today,'Nenhum atendimento hoje ainda. Toque em “Atendimento rápido” para registrar.')+'</div>';
+  h+='<h2>'+(S.user.isOwner?'Agenda de hoje (todas)':'Sua agenda de hoje')+'</h2><div class="card">'+listHtml(scheduled,'Nenhum agendamento para hoje.')+'</div>';
+  h+='<h2>'+(S.user.isOwner?'Realizados hoje':'Seus atendimentos de hoje')+'</h2><div class="card">'+listHtml(today,'Nenhum atendimento realizado hoje ainda. Toque em “Atendimento rápido” para registrar.')+'</div>';
   return h;
 }
 function agendaHtml(){
-  let h='<h1>Agenda do dia</h1><label for="agendaDate">Data</label><input id="agendaDate" type="date" value="'+selectedDate+'" onchange="selectedDate=this.value;render()">';
-  h+='<div style="height:12px"></div><button class="primary" onclick="openQuick()">⚡ Registrar atendimento</button>';
-  h+='<h2>'+fmtDate(selectedDate)+'</h2><div class="card">'+listHtml(dayList(selectedDate),'Nenhum atendimento neste dia.')+'</div>';
+  let h='<h1>'+(S.user.isOwner?'Agenda de todas':'Minha agenda')+'</h1>';
+  h+='<p class="mut">'+(S.user.isOwner?'Você vê e pode agendar para qualquer profissional.':'Você cria, edita e cancela somente os seus agendamentos.')+'</p>';
+  h+='<label for="agendaDate">Data</label><input id="agendaDate" type="date" value="'+selectedDate+'" onchange="selectedDate=this.value;render()">';
+  h+='<div style="height:12px"></div><button class="primary" onclick="openAgenda()">📅 Novo agendamento</button>';
+  h+='<div style="height:10px"></div><button onclick="openQuick()">⚡ Atendimento rápido (já realizado)</button>';
+  h+='<h2>'+fmtDate(selectedDate)+'</h2><div class="card">'+listHtml(dayList(selectedDate),'Nenhum agendamento neste dia.')+'</div>';
   return h;
 }
 function caixaHtml(){
   const w=weekRange(selectedDate);
-  const day=dayList(selectedDate),week=weekList();
+  const day=doneDay(selectedDate),week=weekList();
   let h='<h1>'+(S.user.isOwner?'Caixa do salão':'Meu caixa')+'</h1>';
+  h+='<p class="mut">O caixa conta somente atendimentos <b>realizados</b>. Agendamentos futuros não entram.</p>';
   h+='<label for="caixaDate">Dia de referência</label><input id="caixaDate" type="date" value="'+selectedDate+'" onchange="selectedDate=this.value;render()">';
   h+='<div class="grid" style="margin-top:14px">';
   h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Caixa do dia':'Você fez no dia')+'</div><div class="big">'+money(total(day))+'</div><div class="small">'+fmtDate(selectedDate)+' · '+day.length+' atendimento(s)</div></div>';
@@ -194,7 +207,7 @@ function caixaHtml(){
     }
     h+='</div>';
   }
-  h+='<h2>Histórico da semana (terça a sábado)</h2><div class="card">'+listHtml(week,'Nenhum atendimento nesta semana.')+'</div>';
+  h+='<h2>Histórico da semana (terça a sábado)</h2><div class="card">'+listHtml(week,'Nenhum atendimento realizado nesta semana.')+'</div>';
   return h;
 }
 function roleOptions(current){
@@ -240,40 +253,60 @@ function ajustesHtml(){
   if(u.isOwner)h+='<h2>Zona de perigo</h2><div class="card"><p class="mut">Excluir a sua conta de dona apaga o seu acesso (e os atendimentos registrados no seu nome).</p><button class="danger" onclick="delSelf()">Excluir minha conta</button></div>';
   return h;
 }
-function openQuick(){showQuick=true;msg='';render();}
-function closeQuick(){showQuick=false;render();}
-function quickHtml(){
-  const u=S.user;
+function openQuick(){formMode='quick';editing=null;showForm=true;msg='';render();}
+function openAgenda(){formMode='agenda';editing=null;showForm=true;msg='';render();}
+function editAppt(id){editing=S.appointments.find(a=>a.id===id)||null;if(!editing)return;formMode='edit';showForm=true;msg='';render();}
+function closeForm(){showForm=false;editing=null;render();}
+function formHtml(){
+  const u=S.user,e=editing;
   const pros=S.professionals.filter(p=>!p.isOwner);
-  let h='<div class="modal"><div class="box"><h1 style="margin-top:0">⚡ Atendimento rápido</h1>';
+  const title=formMode==='quick'?'⚡ Atendimento rápido':(formMode==='edit'?'✏️ Editar agendamento':'📅 Novo agendamento');
+  let h='<div class="modal"><div class="box"><h1 style="margin-top:0">'+title+'</h1>';
+  if(formMode==='agenda')h+='<p class="mut">Agendamento futuro: só entra no caixa quando você marcar como realizado.</p>';
   if(u.isOwner){
     if(!pros.length)h+='<p class="mut">Ainda não há profissional cadastrada. Peça para ela se cadastrar em “Sou profissional” ou cadastre nos Ajustes.</p>';
-    h+='<label for="qPro">Profissional</label><select id="qPro">'+pros.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ('+esc(roleLabel(p.role))+' · '+p.commission+'%)</option>').join('')+'</select>';
+    h+='<label for="qPro">Profissional</label><select id="qPro">'+pros.map(p=>'<option value="'+p.id+'"'+(e&&e.professionalId===p.id?' selected':'')+'>'+esc(p.name)+' ('+esc(roleLabel(p.role))+' · '+p.commission+'%)</option>').join('')+'</select>';
   }else{
     h+='<p><span class="chip">'+esc(u.name)+' · sua comissão '+u.commission+'%</span></p>';
   }
   let lastCat='',opts='';
   S.services.forEach(s=>{
     if(s.category!==lastCat){if(lastCat)opts+='</optgroup>';opts+='<optgroup label="'+esc(s.category)+'">';lastCat=s.category;}
-    opts+='<option value="'+s.id+'" data-price="'+s.price+'">'+esc(s.name)+(s.price?' — '+money(s.price):'')+'</option>';
+    opts+='<option value="'+s.id+'" data-price="'+s.price+'"'+(e&&e.serviceId===s.id?' selected':'')+'>'+esc(s.name)+(s.price?' — '+money(s.price):'')+'</option>';
   });
   if(lastCat)opts+='</optgroup>';
   const first=S.services[0];
   h+='<label for="qSvc">Serviço</label><select id="qSvc" onchange="qPrice.value=this.options[this.selectedIndex].dataset.price||\'\'">'+opts+'</select>';
-  h+='<label for="qClient">Cliente (opcional)</label><input id="qClient" placeholder="Nome da cliente">';
-  h+='<div class="row"><div><label for="qDate">Data</label><input id="qDate" type="date" value="'+selectedDate+'"></div><div><label for="qTime">Hora</label><input id="qTime" type="time"></div></div>';
-  h+='<label for="qPrice">Valor (R$)</label><input id="qPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 50" value="'+(first&&first.price?first.price:'')+'">';
-  h+='<label for="qPay">Pagamento</label><select id="qPay"><option>Pix</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option></select>';
-  h+='<div style="height:16px"></div><button class="primary quick" '+(busy?'disabled':'')+' onclick="saveQuick()">'+(busy?'Salvando...':'Salvar atendimento')+'</button>';
-  h+='<div style="height:10px"></div><button class="ghost" onclick="closeQuick()">Cancelar</button></div></div>';
+  h+='<label for="qClient">Cliente</label><input id="qClient" placeholder="Nome da cliente" value="'+esc(e?e.clientName:'')+'">';
+  h+='<div class="row"><div><label for="qDate">Data</label><input id="qDate" type="date" value="'+(e?e.date:selectedDate)+'"></div><div><label for="qTime">Hora</label><input id="qTime" type="time" value="'+esc(e?e.time:'')+'"></div></div>';
+  if(formMode!=='quick'){
+    const st=e?e.status:'agendado';
+    h+='<label for="qStatus">Situação</label><select id="qStatus"><option value="agendado"'+(st==='agendado'?' selected':'')+'>📅 Agendado</option><option value="realizado"'+(st!=='agendado'?' selected':'')+'>✅ Realizado (entra no caixa)</option></select>';
+  }
+  h+='<label for="qPrice">Valor (R$)'+(formMode==='agenda'?' — pode deixar para depois':'')+'</label><input id="qPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 50" value="'+(e?(e.price||''):(first&&first.price?first.price:''))+'">';
+  const pays=['Pix','Dinheiro','Cartão de débito','Cartão de crédito'];
+  h+='<label for="qPay">Pagamento</label><select id="qPay">'+pays.map(p=>'<option'+(e&&e.payment===p?' selected':'')+'>'+p+'</option>').join('')+'</select>';
+  h+='<div style="height:16px"></div><button class="primary quick" '+(busy?'disabled':'')+' onclick="saveAppt()">'+(busy?'Salvando...':(formMode==='quick'?'Salvar atendimento':(formMode==='edit'?'Salvar alterações':'Salvar agendamento')))+'</button>';
+  h+='<div style="height:10px"></div><button class="ghost" onclick="closeForm()">Cancelar</button></div></div>';
   return h;
 }
-async function saveQuick(){
-  const data={serviceId:document.getElementById('qSvc').value,clientName:document.getElementById('qClient').value,date:document.getElementById('qDate').value,time:document.getElementById('qTime').value,price:document.getElementById('qPrice').value,payment:document.getElementById('qPay').value};
+async function saveAppt(){
+  const data={serviceId:document.getElementById('qSvc').value,clientName:document.getElementById('qClient').value,date:document.getElementById('qDate').value,time:document.getElementById('qTime').value,price:document.getElementById('qPrice').value,payment:document.getElementById('qPay').value,status:formMode==='quick'?'realizado':document.getElementById('qStatus').value};
   if(S.user.isOwner){const sel=document.getElementById('qPro');data.professionalId=sel?sel.value:'';}
-  try{await api('createAppointment',data);showQuick=false;selectedDate=data.date;note('Atendimento salvo ✅');}catch(e){showQuick=true;render();}
+  const mode=formMode;
+  try{
+    if(mode==='edit'&&editing)await api('updateAppointment',Object.assign({id:editing.id},data));
+    else await api('createAppointment',data);
+    showForm=false;editing=null;selectedDate=data.date;
+    note(mode==='quick'?'Atendimento salvo ✅':(mode==='edit'?'Agendamento atualizado ✅':'Agendamento salvo ✅'));
+  }catch(e){showForm=true;render();}
 }
-async function delAppt(id){if(!confirm('Excluir este atendimento?'))return;try{await api('deleteAppointment',{id});note('Atendimento excluído.');}catch(e){}}
+async function delAppt(id){
+  const a=S.appointments.find(x=>x.id===id);
+  const ag=a&&a.status==='agendado';
+  if(!confirm(ag?'Cancelar este agendamento?':'Excluir este atendimento?'))return;
+  try{await api('deleteAppointment',{id});note(ag?'Agendamento cancelado.':'Atendimento excluído.');}catch(e){}
+}
 async function savePro(id,isOwner){
   const data={id,isOwner,name:document.getElementById('proName'+id).value,password:document.getElementById('proPass'+id).value};
   if(!isOwner){data.role=document.getElementById('proRole'+id).value;data.commission=document.getElementById('proComm'+id).value;}
