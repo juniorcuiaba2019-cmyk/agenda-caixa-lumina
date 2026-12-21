@@ -34,7 +34,7 @@ button.ghost{background:transparent}
 button.danger{background:transparent;color:var(--red);border-color:#5a2b24}
 button:disabled{opacity:.55}
 .quick{font-size:22px;padding:24px 18px;border-radius:22px;margin:16px 0 6px;box-shadow:0 14px 34px rgba(212,175,55,.25)}
-.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:16px 0 4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 4px}
 .seg button{padding:13px 6px;font-size:14px}
 .seg button.on{background:linear-gradient(135deg,var(--gold),#a87f1f);color:#171106;border:none}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
@@ -88,25 +88,22 @@ function header(){
   if(msg)h+='<div class="msg '+(msgOk?'ok':'err')+'">'+esc(msg)+'</div>';
   return h;
 }
-const resetToken=new URLSearchParams(location.search).get('reset'); function render(){document.getElementById('app').innerHTML=resetToken?resetHtml():S.user?mainHtml():loginHtml();}
-function loginHtml(){
+const resetToken=new URLSearchParams(location.search).get('reset'); function render(){document.getElementById('app').innerHTML=resetToken?resetHtml():S.user?(S.user.mustChangePassword?forcePassHtml():mainHtml()):loginHtml();}
+function forcePassHtml(){let h=header();h+='<div class="card"><h1 style="margin-top:0">Crie sua senha 🔐</h1><p class="mut">Olá, '+esc(S.user.name)+'! Você entrou com a senha temporária que a dona criou. Para continuar, crie agora a sua própria senha — a temporária deixa de valer.</p>';h+='<label for="forcePass">Nova senha</label><div class="pw"><input id="forcePass" type="password" autocomplete="new-password" placeholder="Pelo menos 4 caracteres"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'forcePass\',this)">👁️</button></div>';h+='<label for="forcePass2">Repita a nova senha</label><div class="pw"><input id="forcePass2" type="password" autocomplete="new-password" placeholder="Repita a nova senha"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'forcePass2\',this)">👁️</button></div>';h+='<div style="height:16px"></div><button class="primary" '+(busy?'disabled':'')+' onclick="submitForcePass()">Salvar minha senha</button>';h+='<button class="ghost" onclick="logout()">Sair</button></div>';return h;} async function submitForcePass(){const p=document.getElementById('forcePass').value;const p2=document.getElementById('forcePass2').value;if(p.length<4){msg='A nova senha precisa ter pelo menos 4 caracteres.';msgOk=false;render();return;}if(p!==p2){msg='As senhas não conferem. Digite a mesma senha nos dois campos.';msgOk=false;render();return;}try{await api('changeMyPassword',{password:p});tab='inicio';note('Senha criada ✅ Agora você entra com a sua própria senha.');}catch(e){}} function loginHtml(){
   let h=header();
   h+='<div class="card"><h1 style="margin-top:0">Bem-vinda ✨</h1><p class="mut">Cada profissional entra com o seu login, marca a <b>sua própria agenda</b> e vê <b>somente as suas comissões</b>. A dona vê tudo.</p>';
   h+='<div class="seg">'
     +'<button class="'+(authMode==='login'?'on':'')+'" onclick="setAuth(\'login\')">Entrar</button>'
-    +'<button class="'+(authMode==='pro'?'on':'')+'" onclick="setAuth(\'pro\')">Sou profissional</button>'
+    
     +'<button class="'+(authMode==='dona'?'on':'')+'" onclick="setAuth(\'dona\')">Sou a dona</button></div>';
-  h+='<label for="authName">Seu nome</label><input id="authName" autocomplete="name" placeholder="Ex.: Maria">';
-  if(authMode!=='login')h+='<label for="authEmail">Seu e-mail (para recuperar a senha)</label><input id="authEmail" type="email" autocomplete="email" placeholder="Ex.: voce@email.com">'; if(authMode==='pro'){
-    h+='<label for="authRole">Sua função</label><select id="authRole"><option value="manicure">Manicure (comissão 60%)</option><option value="cabeleireira">Cabeleireira (comissão 50%)</option><option value="depiladora">Depiladora (comissão 50%)</option><option value="podóloga">Podóloga (comissão 50%)</option></select>';
-    h+='<p class="small">A comissão começa no padrão da função e a dona pode ajustar depois.</p>';
-  }
+  if(authMode==='login')h+='<p class="small">Ainda não tem login? Peça para a dona criar o seu em Ajustes → Equipe.</p>';h+='<label for="authName">Seu nome</label><input id="authName" autocomplete="name" placeholder="Ex.: Maria">';
+  if(authMode==='dona')h+='<label for="authEmail">Seu e-mail (para recuperar a senha)</label><input id="authEmail" type="email" autocomplete="email" placeholder="Ex.: voce@email.com">'; 
   if(authMode==='dona'){
     h+='<label for="authCode">Código da dona</label><div class="pw"><input id="authCode" type="password" placeholder="Código entregue pelo Junior" autocomplete="off"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'authCode\',this)">👁️</button></div>';
     h+='<p class="small">Só quem tem o código cria a conta da dona/recepção, que vê o caixa inteiro e a agenda de todas.</p>';
   }
   h+='<label for="authPass">Senha</label><div class="pw"><input id="authPass" type="password" autocomplete="current-password" placeholder="Sua senha"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'authPass\',this)">👁️</button></div>';
-  if(authMode==='login')h+='<div style="height:12px"></div><button class="ghost" onclick="forgotPass()">Esqueci minha senha</button><div id="forgotBox"></div>'; const label=authMode==='login'?'Entrar':(authMode==='pro'?'Criar meu cadastro':'Criar conta da dona');
+  if(authMode==='login')h+='<div style="height:12px"></div><button class="ghost" onclick="forgotPass()">Esqueci minha senha</button><div id="forgotBox"></div>'; const label=authMode==='login'?'Entrar':'Criar conta da dona';
   h+='<div style="height:16px"></div><button class="primary" '+(busy?'disabled':'')+' onclick="submitAuth()">'+(busy?'Aguarde...':label)+'</button></div>';
   if(installPrompt)h+='<button class="ghost" onclick="installApp()">📲 Instalar na tela inicial</button>';
   else h+='<p class="small" style="text-align:center">Para instalar: menu do navegador → “Adicionar à tela inicial”.</p>';
@@ -118,7 +115,7 @@ async function submitAuth(){
   const password=document.getElementById('authPass').value;
   try{
     if(authMode==='login')await api('login',{name,password});
-    else if(authMode==='pro')await api('register',{name,password,email:document.getElementById('authEmail').value,role:document.getElementById('authRole').value});
+    
     else await api('register',{name,password,email:document.getElementById('authEmail').value,isOwner:true,ownerCode:document.getElementById('authCode').value});
     tab='inicio';render();
   }catch(e){}
@@ -153,7 +150,7 @@ function mainHtml(){
   return h;
 }
 function navBtn(id,label){return '<button class="'+(tab===id?'on':'')+'" onclick="setTab(\''+id+'\')">'+label+'</button>';}
-async function refreshState(){if(!S.user||busy||showForm||editing||confirmState)return;try{const r=await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'bootstrap'})});const j=await r.json().catch(()=>({}));if(r.ok&&j.user){S=j;render();}}catch(e){}} function setTab(t){tab=t;msg='';render();window.scrollTo(0,0);refreshState();} document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshState();}); window.addEventListener('focus',refreshState); setInterval(refreshState,30000);
+async function refreshState(){if(!S.user||S.user.mustChangePassword||busy||showForm||editing||confirmState)return;try{const r=await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'bootstrap'})});const j=await r.json().catch(()=>({}));if(r.ok&&j.user){S=j;render();}}catch(e){}} function setTab(t){tab=t;msg='';render();window.scrollTo(0,0);refreshState();} document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshState();}); window.addEventListener('focus',refreshState); setInterval(refreshState,30000);
 async function logout(){try{await api('logout');}catch(e){}tab='inicio';render();}
 function homeHtml(){
   const today=doneDay(todayStr());
@@ -219,23 +216,23 @@ function ajustesHtml(){
   if(!u.isOwner){
     h+='<div class="card"><h3>'+esc(u.name)+'</h3><p class="mut">Função: '+esc(roleLabel(u.role))+'<br>Sua comissão: <b>'+u.commission+'%</b></p><p class="small">Para mudar nome, função ou comissão, fale com a dona.</p></div>';
   }else{
-    h+='<h2>Profissionais</h2>';
+    h+='<h2>Equipe</h2>';
     S.professionals.forEach(p=>{
       h+='<div class="card"><label>Nome</label><input id="proName'+p.id+'" value="'+esc(p.name)+'">'; h+='<label>E-mail (para recuperar a senha)</label><input id="proEmail'+p.id+'" type="email" value="'+esc(p.email||'')+'" placeholder="Ex.: voce@email.com">';
-      if(p.isOwner)h+='<p class="mut">Dona / recepção — vê tudo.</p>';
+      if(p.isOwner)h+='<p class="mut">Dona / recepção — vê tudo.</p>';else if(p.mustChangePassword)h+='<p class="mut">🔐 Senha temporária pendente: ela ainda vai criar a própria senha no primeiro acesso.</p>';
       else{
         h+='<label>Função</label><select id="proRole'+p.id+'">'+roleOptions(p.role)+'</select>';
         h+='<label>Comissão (%)</label><input id="proComm'+p.id+'" type="number" min="0" max="100" step="1" value="'+p.commission+'">';
       }
-      h+='<label>Nova senha (só se quiser trocar)</label><div class="pw"><input id="proPass'+p.id+'" type="password" placeholder="Deixe vazio para manter"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'proPass'+p.id+'\',this)">👁️</button></div>';
+      h+='<label>'+(p.isOwner?'Nova senha (só se quiser trocar)':'Nova senha temporária (só se quiser trocar — ela cria a própria no próximo acesso)')+'</label><div class="pw"><input id="proPass'+p.id+'" type="password" placeholder="Deixe vazio para manter"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'proPass'+p.id+'\',this)">👁️</button></div>';
       h+='<div style="height:12px"></div><div class="row"><button class="primary" onclick="savePro('+p.id+','+(p.isOwner?'true':'false')+')">Salvar</button>';
       if(p.id!==u.id)h+='<button class="danger" onclick="delPro('+p.id+',\''+esc(p.name).replace(/'/g,'')+'\')">Remover</button>';
       h+='</div></div>';
     });
-    h+='<div class="card"><h3>Cadastrar profissional manualmente</h3>';
-    h+='<label>Nome</label><input id="newProName" placeholder="Nome da profissional">'; h+='<label>E-mail (para recuperar a senha)</label><input id="newProEmail" type="email" placeholder="Ex.: voce@email.com">';
+    h+='<div class="card"><h3>Cadastrar profissional</h3><p class="small">Só você cria o login das profissionais. Ela entra com o nome e a senha temporária e, no primeiro acesso, cria a própria senha.</p>';
+    h+='<label>Nome (login dela)</label><input id="newProName" placeholder="Nome que ela vai usar para entrar">';h+='<label>E-mail (opcional)</label><input id="newProEmail" type="email" placeholder="Para ela recuperar a senha">'; h+='<label>E-mail (para recuperar a senha)</label><input id="newProEmail" type="email" placeholder="Ex.: voce@email.com">';
     h+='<label>Função</label><select id="newProRole">'+roleOptions('manicure')+'</select>';
-    h+='<label>Comissão (%) — vazio usa o padrão da função</label><input id="newProComm" type="number" min="0" max="100" placeholder="Ex.: 60">';
+    h+='<label>Comissão (%)</label><input id="newProComm" type="number" min="0" max="100" placeholder="Ex.: 60">';
     h+='<label>Senha temporária para ela entrar</label><div class="pw"><input id="newProPass" type="password" placeholder="Ex.: lumina123"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'newProPass\',this)">👁️</button></div>';
     h+='<div style="height:12px"></div><button class="primary" onclick="addPro()">Cadastrar profissional</button></div>';
     h+='<h2>Serviços e preços</h2><div class="card"><p class="small">Preço em branco/zero: você digita o valor na hora do atendimento. Toque em Salvar depois de editar.</p>';
@@ -264,7 +261,7 @@ function normTxt(s){return String(s||'').toLowerCase().normalize('NFD').replace(
   let h='<div class="modal"><div class="box"><h1 style="margin-top:0">'+title+'</h1>';
   if(formMode==='agenda')h+='<p class="mut">Agendamento futuro: só entra no caixa quando você marcar como realizado.</p>';
   if(u.isOwner){
-    if(!pros.length)h+='<p class="mut">Ainda não há profissional cadastrada. Peça para ela se cadastrar em “Sou profissional” ou cadastre nos Ajustes.</p>';
+    if(!pros.length)h+='<p class="mut">Ainda não há profissional cadastrada. Cadastre o login dela em Ajustes → Equipe.</p>';
     h+='<label for="qPro">Profissional</label><select id="qPro" onchange="refreshSvcOptions()">'+pros.map(p=>'<option value="'+p.id+'"'+(e&&e.professionalId===p.id?' selected':'')+'>'+esc(p.name)+' ('+esc(roleLabel(p.role))+' · '+p.commission+'%)</option>').join('')+'</select>';
   }else{
     h+='<p><span class="chip">'+esc(u.name)+' · sua comissão '+u.commission+'%</span></p>';
@@ -313,9 +310,7 @@ async function savePro(id,isOwner){
   try{await api('updateProfessional',data);note('Profissional salva ✅');}catch(e){}
 }
 function delPro(id,name){askConfirm('Remover '+name+'? Os atendimentos dela também serão apagados.',async()=>{try{await api('deleteProfessional',{id});note('Profissional removida.');}catch(e){}});}
-async function addPro(){
-  try{await api('addProfessional',{name:document.getElementById('newProName').value,email:document.getElementById('newProEmail').value,role:document.getElementById('newProRole').value,commission:document.getElementById('newProComm').value,password:document.getElementById('newProPass').value});note('Profissional cadastrada ✅');}catch(e){}
-}
+async function addPro(){const name=document.getElementById('newProName').value.trim();const commission=document.getElementById('newProComm').value;const password=document.getElementById('newProPass').value;if(!name){alert('Informe o nome (login) da profissional.');return;}if(commission===''||Number(commission)<0||Number(commission)>100){alert('Informe a comissão (%) da profissional, de 0 a 100.');return;}if(password.length<4){alert('Defina uma senha temporária com pelo menos 4 caracteres.');return;}try{await api('addProfessional',{name,email:document.getElementById('newProEmail').value,role:document.getElementById('newProRole').value,commission,password});note('✅ '+name+' cadastrada! Passe a senha temporária para ela. No primeiro acesso, ela vai criar a própria senha.');window.scrollTo(0,0);}catch(e){}}
 async function saveSvc(id,category){
   try{await api('updateService',{id,category,name:document.getElementById('svcName'+id).value,price:document.getElementById('svcPrice'+id).value});note('Serviço salvo ✅');}catch(e){}
 }
