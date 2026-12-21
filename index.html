@@ -4,236 +4,303 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agenda e Caixa Lumina</title>
-<meta name="description" content="Agenda de horários e fechamento de caixa do Salão Lumina. Demonstração: os dados ficam salvos neste aparelho.">
+<meta name="description" content="Agenda e caixa da Lumina com login individual para cada profissional.">
 <meta name="theme-color" content="#0a0a0a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lumina Caixa">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0a'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='%23d4af37' font-family='Georgia'%3EL%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a0a0a'/%3E%3Ctext x='90' y='122' font-size='100' text-anchor='middle' fill='%23d4af37' font-family='Georgia'%3EL%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-title" content="Lumina">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0a'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='%23d4af37' font-family='Georgia'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Agenda%20e%20Caixa%20Lumina%22%2C%22short_name%22%3A%22Lumina%22%2C%22start_url%22%3A%22%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0a0a%22%2C%22theme_color%22%3A%22%230a0a0a%22%7D">
 <style>
-:root{--bg:#0a0a0a;--card:#161410;--card2:#1e1a13;--line:#3a3120;--gold:#d4af37;--gold2:#f2d67c;--txt:#f7f1de;--mut:#b8ab8a;--ok:#7bc47f;--bad:#e07a6a;--r:18px}
+:root{--bg:#0a0a0a;--card:#171410;--card2:#211b12;--gold:#d4af37;--gold2:#f2d98c;--txt:#f5efe2;--mut:#b8ab90;--line:#3a2f1c;--red:#e06c5f;--green:#7fc97f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#2a2110 0,var(--bg) 55%);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:96px}
-.wrap{max-width:640px;margin:0 auto;padding:18px 16px}
-header{text-align:center;padding:14px 0 6px}
-.logo{font-family:Georgia,"Times New Roman",serif;font-size:34px;letter-spacing:6px;color:var(--gold2)}
+body{margin:0;background:radial-gradient(900px 500px at 50% -100px,#3a2c10 0,#0a0a0a 55%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px 110px}
+header{text-align:center;padding:10px 0 4px}
+.logo{font-family:Georgia,'Times New Roman',serif;font-size:44px;letter-spacing:6px;color:var(--gold);margin:0}
 .sub{color:var(--mut);letter-spacing:3px;font-size:11px;text-transform:uppercase;margin-top:2px}
-h1{font-size:22px;margin:14px 0 4px}h2{font-size:18px;margin:22px 0 10px;color:var(--gold2)}h3{margin:0 0 6px;font-size:16px}
-.mut{color:var(--mut);font-size:14px}.small{font-size:13px;color:var(--mut)}
-.card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0}
-.total{font-size:40px;font-weight:800;color:var(--gold2);line-height:1.1}
-.bigbtn{display:block;width:100%;border:0;border-radius:22px;padding:26px 16px;font-size:24px;font-weight:800;cursor:pointer;background:linear-gradient(160deg,var(--gold2),var(--gold) 55%,#a8842a);color:#1a1405;box-shadow:0 10px 30px rgba(212,175,55,.35);margin:16px 0}
-.bigbtn:active{transform:scale(.985)}
-.btn{display:inline-block;border:1px solid var(--gold);background:transparent;color:var(--gold2);border-radius:14px;padding:14px 18px;font-size:16px;font-weight:700;cursor:pointer;min-height:52px}
-.btn.solid{background:linear-gradient(160deg,var(--gold2),var(--gold));color:#1a1405;border:0}
-.btn.ghost{border-color:var(--line);color:var(--txt)}
-.btn.danger{border-color:#5a2d24;color:var(--bad)}
-.btn:disabled{opacity:.35}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;text-align:center}
-.stat b{display:block;font-size:20px;color:var(--gold2);margin-top:4px}
-.pick{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);color:var(--txt);border-radius:var(--r);padding:18px;font-size:18px;font-weight:700;cursor:pointer;margin:8px 0;min-height:64px}
-.pick small{display:block;color:var(--mut);font-weight:400;font-size:14px;margin-top:3px}
-.pick.sel{border-color:var(--gold);background:#2a2110;box-shadow:0 0 0 1px var(--gold) inset}
-label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
-input,select{width:100%;background:#0f0d09;border:1.5px solid var(--line);border-radius:14px;color:var(--txt);padding:16px;font-size:18px;min-height:56px}
-input:focus,select:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+h1{font-size:22px;margin:16px 0 4px}h2{font-size:18px;margin:22px 0 10px;color:var(--gold2)}h3{margin:0 0 6px;font-size:16px}
+.mut{color:var(--mut);font-size:14px}.small{font-size:12px;color:var(--mut)}
+.card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid .card{margin:0}
+.big{font-size:26px;font-weight:800;color:var(--gold2)}
+label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:600}
+input,select{width:100%;padding:15px;border-radius:14px;border:1px solid var(--line);background:#0f0d0a;color:var(--txt);font-size:17px;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+button{cursor:pointer;border:none;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:700;background:#2a2113;color:var(--gold2);border:1px solid var(--line);width:100%}
+button.primary{background:linear-gradient(135deg,var(--gold),#a87f1f);color:#171106;border:none}
+button.ghost{background:transparent}
+button.danger{background:transparent;color:var(--red);border-color:#5a2b24}
+button:disabled{opacity:.55}
+.quick{font-size:22px;padding:24px 18px;border-radius:22px;margin:16px 0 6px;box-shadow:0 14px 34px rgba(212,175,55,.25)}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:16px 0 4px}
+.seg button{padding:13px 6px;font-size:14px}
+.seg button.on{background:linear-gradient(135deg,var(--gold),#a87f1f);color:#171106;border:none}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(12,11,8,.97);border-top:1px solid var(--line);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:0;color:var(--mut);font-size:13px;font-weight:700;padding:12px 2px 14px;cursor:pointer}
-nav button span{display:block;font-size:22px;margin-bottom:2px}
-nav button.on{color:var(--gold2)}
-.seg{display:flex;background:#0f0d09;border:1.5px solid var(--line);border-radius:16px;padding:4px;gap:4px;margin:12px 0}
-.seg button{flex:1;border:0;background:transparent;color:var(--mut);font-size:16px;font-weight:800;padding:14px 6px;border-radius:12px;cursor:pointer}
-.seg button.on{background:linear-gradient(160deg,var(--gold2),var(--gold));color:#1a1405}
-.item{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:8px 0}
-.item b{font-size:16px}.price{color:var(--gold2);font-weight:800;font-size:18px;white-space:nowrap}
-.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--mut);margin:2px 2px 0 0}
-.steps{display:flex;gap:6px;margin:12px 0}.steps i{flex:1;height:6px;border-radius:99px;background:#332b1a}.steps i.on{background:var(--gold)}
-.overlay{position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;padding-bottom:40px}
-.hidden{display:none!important}
-.okbig{font-size:64px;text-align:center;margin:26px 0 6px}
-table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:10px 4px;border-bottom:1px solid #2b2517;text-align:left}td:last-child,th:last-child{text-align:right}
-th{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:1px}
-.editrow{display:grid;grid-template-columns:1.4fr 1.1fr .65fr auto;gap:8px;margin:8px 0}.editrow input{padding:12px 10px;font-size:16px;min-height:50px}
-.editrow.svc{grid-template-columns:1.4fr 1fr .8fr auto}
-.x{border:1px solid #5a2d24;background:none;color:var(--bad);border-radius:12px;font-size:18px;padding:0 14px;cursor:pointer;min-height:50px}
-ol{line-height:1.7;padding-left:22px}
-.arrow{font-size:26px;padding:10px 18px}
-@media(max-width:420px){.grid3{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:16px}.total{font-size:34px}}
+.appt{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.appt:last-child{border-bottom:none}
+.appt .val{text-align:right;white-space:nowrap}
+.del{width:auto;padding:8px 11px;font-size:15px;background:transparent}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(12,10,8,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:20}
+nav button{background:transparent;border:none;color:var(--mut);font-size:13px;padding:10px 2px}
+nav button.on{color:var(--gold);background:#241b0e}
+.chip{display:inline-block;padding:5px 12px;border:1px solid var(--line);border-radius:999px;color:var(--gold2);font-size:13px;background:#171208}
+.msg{border-radius:14px;padding:13px 15px;margin:12px 0;font-size:15px;display:none}
+.msg.err{display:block;background:#3a1712;color:#ffb4a6;border:1px solid #6b2d22}
+.msg.ok{display:block;background:#17301a;color:#b9e7b9;border:1px solid #2d5a33}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:40;overflow-y:auto;padding:18px 14px 40px}
+.modal .box{max-width:600px;margin:0 auto;background:linear-gradient(160deg,#241c10,#14110c);border:1px solid var(--gold);border-radius:22px;padding:20px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 4px;border-bottom:1px solid var(--line);text-align:left}td.r,th.r{text-align:right}
+.svc{display:grid;grid-template-columns:1fr 110px;gap:8px;margin:8px 0}.svc input{padding:12px;font-size:15px}
+.mini{width:auto;padding:11px 14px;font-size:14px}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header><div class="logo">LUMINA</div><div class="sub">Agenda e Caixa</div></header>
-<main id="app"></main>
-<p class="small" style="text-align:center;margin-top:26px">Demonstração — os dados ficam salvos neste aparelho (localStorage), sem login e sem nuvem.</p>
-</div>
-<nav id="nav"></nav>
-<div id="flow" class="overlay hidden"><div class="wrap" id="flowBody"></div></div>
+<div class="wrap" id="app"><header><p class="logo">LUMINA</p><p class="sub">Agenda e Caixa</p></header><p class="mut" style="text-align:center">Carregando...</p></div>
 <script>
-var KEY='agendaCaixaLuminaV1';
-function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function seed(){
- var pros=[],i;
- for(i=1;i<=5;i++)pros.push({id:uid()+i,name:'Manicure '+i,role:'Manicure',pct:60});
- for(i=1;i<=2;i++)pros.push({id:uid()+'c'+i,name:'Cabeleireira '+i,role:'Cabeleireira',pct:50});
- for(i=1;i<=2;i++)pros.push({id:uid()+'d'+i,name:'Depiladora '+i,role:'Depiladora',pct:50});
- pros.push({id:uid()+'p1',name:'Podóloga 1',role:'Podóloga',pct:50});
- var raw=[['Cabelo',['Corte','Escova','Hidratação','Progressiva','Química em geral','Penteado']],['Maquiagem',['Maquiagem para eventos','Produção completa']],['Unhas',['Manicure','Pedicure','Alongamento','Fibra','Esmaltação em gel','SPA dos pés']],['Sobrancelhas & Cílios',['Design de sobrancelhas','Alongamento de cílios','Micropigmentação']],['Estética',['Limpeza de pele','Massagem relaxante','Massagem modeladora','Depilação']]];
- var services=[];raw.forEach(function(g){g[1].forEach(function(n){services.push({id:uid()+n, name:n,cat:g[0],price:0})})});
- return {pros:pros,services:services,records:[],appts:[],owner:''};
+let S={user:null,services:[],professionals:[],appointments:[],ownerCode:null};
+let tab='inicio',authMode='login',showQuick=false,msg='',msgOk=false,busy=false;
+let selectedDate=todayStr();
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;render();});
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function fmtDate(s){if(!s)return '';const p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function weekRange(s){const p=s.split('-').map(Number);const d=new Date(p[0],p[1]-1,p[2]);const dow=d.getDay();const back=dow>=2?dow-2:dow+5;const tue=new Date(d);tue.setDate(d.getDate()-back);const sat=new Date(tue);sat.setDate(tue.getDate()+4);const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');return{start:f(tue),end:f(sat)};}
+function roleLabel(r){return {manicure:'Manicure',cabeleireira:'Cabeleireira',depiladora:'Depiladora','podóloga':'Podóloga',dona:'Dona / recepção'}[r]||r;}
+async function api(action,data){
+  busy=true;render();
+  try{
+    const r=await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action},data||{}))});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'Algo deu errado. Tente novamente.');
+    S=j;msg='';busy=false;render();return j;
+  }catch(e){busy=false;msg=e.message;msgOk=false;render();throw e;}
 }
-var S;
-try{S=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){S=seed()}
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
-save();
-var view='inicio',caixaMode='dia',weekOff=0,agendaDate=today(),caixaDate=today();
-var sel=null;
-function today(){var d=new Date();return iso(d)}
-function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function parseD(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
-function fmtD(s){return parseD(s).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}
-function money(v){return (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function pro(id){return S.pros.find(function(p){return p.id===id})}
-function recsDay(d){return S.records.filter(function(r){return r.date===d})}
-function sum(a,f){return a.reduce(function(t,x){return t+f(x)},0)}
-function totals(a){return{total:sum(a,function(r){return r.value}),com:sum(a,function(r){return r.commission}),pix:sum(a.filter(function(r){return r.pay==='Pix'}),function(r){return r.value}),cartao:sum(a.filter(function(r){return r.pay==='Cartão'}),function(r){return r.value}),din:sum(a.filter(function(r){return r.pay==='Dinheiro'}),function(r){return r.value}),n:a.length}}
-function perPro(a){var m={};a.forEach(function(r){if(!m[r.proId])m[r.proId]={name:r.proName,total:0,com:0,n:0};m[r.proId].total+=r.value;m[r.proId].com+=r.commission;m[r.proId].n++});return Object.keys(m).map(function(k){return m[k]}).sort(function(x,y){return y.total-x.total})}
-function weekRange(off){var d=new Date();d.setHours(0,0,0,0);var back=(d.getDay()+5)%7;d.setDate(d.getDate()-back+off*7);var end=new Date(d);end.setDate(end.getDate()+4);return{start:iso(d),end:iso(end)}}
-function go(v){view=v;render();window.scrollTo(0,0)}
-function render(){
- var tabs=[['inicio','🏠','Início'],['agenda','📅','Agenda'],['caixa','💰','Caixa'],['ajustes','⚙️','Ajustes']];
- document.getElementById('nav').innerHTML=tabs.map(function(t){return '<button class="'+(view===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')"><span>'+t[1]+'</span>'+t[2]+'</button>'}).join('');
- var el=document.getElementById('app');
- if(view==='inicio')el.innerHTML=vInicio();
- if(view==='agenda')el.innerHTML=vAgenda();
- if(view==='caixa')el.innerHTML=vCaixa();
- if(view==='ajustes')el.innerHTML=vAjustes();
+function note(text){msg=text;msgOk=true;render();}
+function header(){
+  let h='<header><p class="logo">LUMINA</p><p class="sub">Agenda e Caixa</p></header>';
+  if(msg)h+='<div class="msg '+(msgOk?'ok':'err')+'">'+esc(msg)+'</div>';
+  return h;
 }
-function vInicio(){
- var a=recsDay(today()),t=totals(a);
- var ap=S.appts.filter(function(x){return x.date===today()&&x.status==='agendado'}).sort(function(x,y){return x.time<y.time?-1:1});
- var h='<h1>Olá'+(S.owner?', '+esc(S.owner):'')+' ✨</h1><p class="mut">'+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+'</p>';
- h+='<div class="card"><div class="small">TOTAL DO DIA • '+t.n+' atendimento(s)</div><div class="total">'+money(t.total)+'</div><div class="mut">Comissões: <b style="color:var(--gold2)">'+money(t.com)+'</b> &nbsp;•&nbsp; Casa: <b style="color:var(--gold2)">'+money(t.total-t.com)+'</b></div></div>';
- h+='<button class="bigbtn" onclick="openFlow()">⚡ Atendimento rápido</button>';
- h+='<div class="grid3"><div class="stat">Pix<b>'+money(t.pix)+'</b></div><div class="stat">Cartão<b>'+money(t.cartao)+'</b></div><div class="stat">Dinheiro<b>'+money(t.din)+'</b></div></div>';
- h+='<h2>📅 Agenda de hoje</h2>';
- h+=ap.length?ap.map(function(x){var p=pro(x.proId);return '<div class="item"><div><b>'+esc(x.time)+' — '+esc(x.client)+'</b><div class="small">'+esc(x.service)+' • '+esc(p?p.name:'')+'</div></div><button class="btn solid" onclick="openFlow(\''+x.id+'\')">Registrar</button></div>'}).join(''):'<div class="card mut">Nenhum horário agendado para hoje. Toque em <b>Agenda</b> para agendar.</div>';
- h+='<h2>👩‍🎨 Equipe</h2><div class="card">'+S.pros.map(function(p){return '<span class="tag">'+esc(p.name)+' • '+esc(p.role)+' • '+p.pct+'%</span>'}).join('')+'<p class="small">Nomes e comissões editáveis em Ajustes.</p></div>';
- return h;
+function render(){document.getElementById('app').innerHTML=S.user?mainHtml():loginHtml();}
+function loginHtml(){
+  let h=header();
+  h+='<div class="card"><h1 style="margin-top:0">Bem-vinda ✨</h1><p class="mut">Cada profissional entra com o seu login e vê <b>somente as suas comissões</b>. A dona vê tudo.</p>';
+  h+='<div class="seg">'
+    +'<button class="'+(authMode==='login'?'on':'')+'" onclick="setAuth(\'login\')">Entrar</button>'
+    +'<button class="'+(authMode==='pro'?'on':'')+'" onclick="setAuth(\'pro\')">Sou profissional</button>'
+    +'<button class="'+(authMode==='dona'?'on':'')+'" onclick="setAuth(\'dona\')">Sou a dona</button></div>';
+  h+='<label for="authName">Seu nome</label><input id="authName" autocomplete="name" placeholder="Ex.: Maria">';
+  if(authMode==='pro'){
+    h+='<label for="authRole">Sua função</label><select id="authRole"><option value="manicure">Manicure (comissão 60%)</option><option value="cabeleireira">Cabeleireira (comissão 50%)</option><option value="depiladora">Depiladora (comissão 50%)</option><option value="podóloga">Podóloga (comissão 50%)</option></select>';
+    h+='<p class="small">A comissão começa no padrão da função e a dona pode ajustar depois.</p>';
+  }
+  if(authMode==='dona'){
+    h+='<label for="authCode">Código da dona</label><input id="authCode" placeholder="Código entregue pelo Junior" autocomplete="off">';
+    h+='<p class="small">Só quem tem o código cria a conta da dona/recepção, que vê o caixa inteiro.</p>';
+  }
+  h+='<label for="authPass">Senha</label><input id="authPass" type="password" autocomplete="current-password" placeholder="Sua senha">';
+  const label=authMode==='login'?'Entrar':(authMode==='pro'?'Criar meu cadastro':'Criar conta da dona');
+  h+='<div style="height:16px"></div><button class="primary" '+(busy?'disabled':'')+' onclick="submitAuth()">'+(busy?'Aguarde...':label)+'</button></div>';
+  if(installPrompt)h+='<button class="ghost" onclick="installApp()">📲 Instalar na tela inicial</button>';
+  else h+='<p class="small" style="text-align:center">Para instalar: menu do navegador → “Adicionar à tela inicial”.</p>';
+  return h;
 }
-function openFlow(apptId){
- sel={step:1,proId:'',service:'',value:'',pay:'',client:'',apptId:apptId||''};
- if(apptId){var a=S.appts.find(function(x){return x.id===apptId});if(a){sel.proId=a.proId;sel.service=a.service;sel.client=a.client;sel.step=3;var s=S.services.find(function(x){return x.name===a.service});if(s&&s.price>0)sel.value=s.price}}
- document.getElementById('flow').classList.remove('hidden');renderFlow();
+function setAuth(m){authMode=m;msg='';render();}
+async function submitAuth(){
+  const name=document.getElementById('authName').value;
+  const password=document.getElementById('authPass').value;
+  try{
+    if(authMode==='login')await api('login',{name,password});
+    else if(authMode==='pro')await api('register',{name,password,role:document.getElementById('authRole').value});
+    else await api('register',{name,password,isOwner:true,ownerCode:document.getElementById('authCode').value});
+    tab='inicio';render();
+  }catch(e){}
 }
-function closeFlow(){document.getElementById('flow').classList.add('hidden');sel=null;render()}
-function stepsBar(n){var h='<div class="steps">';for(var i=1;i<=4;i++)h+='<i class="'+(i<=n?'on':'')+'"></i>';return h+'</div>'}
-function renderFlow(){
- var el=document.getElementById('flowBody'),h='';
- if(sel.step===5){
-  var r=sel.done;
-  h='<div class="okbig">✅</div><h1 style="text-align:center">Registrado!</h1><div class="card"><h3>'+esc(r.service)+' — '+money(r.value)+'</h3><p class="mut">'+esc(r.proName)+(r.client?' • Cliente: '+esc(r.client):'')+'<br>Pagamento: '+esc(r.pay)+'<br>Comissão ('+r.pct+'%): <b style="color:var(--gold2)">'+money(r.commission)+'</b> • Casa: '+money(r.value-r.commission)+'</p></div>';
-  h+='<button class="bigbtn" onclick="openFlow()">⚡ Registrar outra cliente</button><button class="btn ghost" style="width:100%" onclick="closeFlow()">Voltar ao início</button>';
-  el.innerHTML=h;return;
- }
- h+='<div class="row"><button class="btn ghost" style="flex:0 0 auto" onclick="'+(sel.step>1?'sel.step--;renderFlow()':'closeFlow()')+'">‹ Voltar</button><div class="small" style="text-align:right">Passo '+sel.step+' de 4</div></div>'+stepsBar(sel.step);
- if(sel.step===1){
-  h+='<h1>Quem atendeu?</h1>'+S.pros.map(function(p){return '<button class="pick '+(sel.proId===p.id?'sel':'')+'" onclick="sel.proId=\''+p.id+'\';sel.step=2;renderFlow()">'+esc(p.name)+'<small>'+esc(p.role)+' • comissão '+p.pct+'%</small></button>'}).join('');
- }
- if(sel.step===2){
-  h+='<h1>Qual serviço?</h1>';var cats=[];S.services.forEach(function(s){if(cats.indexOf(s.cat)<0)cats.push(s.cat)});
-  cats.forEach(function(c){h+='<h2>'+esc(c)+'</h2>'+S.services.filter(function(s){return s.cat===c}).map(function(s){return '<button class="pick '+(sel.service===s.name?'sel':'')+'" onclick="pickService(\''+s.id+'\')">'+esc(s.name)+(s.price>0?'<small>'+money(s.price)+'</small>':'<small>valor digitado no próximo passo</small>')+'</button>'}).join('')});
- }
- if(sel.step===3){
-  var p=pro(sel.proId);
-  h+='<h1>Qual o valor?</h1><p class="mut">'+esc(sel.service)+' • '+esc(p?p.name:'')+'</p>';
-  h+='<label>Valor do atendimento (R$)</label><input id="fValue" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="'+esc(sel.value)+'" oninput="sel.value=this.value;updCom()">';
-  h+='<label>Nome da cliente (opcional)</label><input id="fClient" type="text" placeholder="Ex.: Maria" value="'+esc(sel.client)+'" oninput="sel.client=this.value">';
-  h+='<div class="card" id="comBox"></div>';
-  h+='<button class="bigbtn" onclick="if(!(parseFloat(sel.value)>0)){alert(\'Digite o valor do atendimento.\');return}sel.step=4;renderFlow()">Continuar ›</button>';
-  el.innerHTML=h;updCom();var fv=document.getElementById('fValue');if(fv)fv.focus();return;
- }
- if(sel.step===4){
-  var p2=pro(sel.proId),v=parseFloat(sel.value)||0,com=v*(p2?p2.pct:0)/100;
-  h+='<h1>Como pagou?</h1><p class="mut">'+esc(sel.service)+' • '+esc(p2?p2.name:'')+' • '+money(v)+'<br>Comissão ('+(p2?p2.pct:0)+'%): <b style="color:var(--gold2)">'+money(com)+'</b> • Casa: '+money(v-com)+'</p>';
-  [['Pix','⚡ Pix'],['Cartão','💳 Cartão'],['Dinheiro','💵 Dinheiro']].forEach(function(o){h+='<button class="pick '+(sel.pay===o[0]?'sel':'')+'" onclick="sel.pay=\''+o[0]+'\';renderFlow()">'+o[1]+'</button>'});
-  h+='<button class="bigbtn" '+(sel.pay?'':'disabled')+' onclick="register()">✔ Registrar</button>';
- }
- el.innerHTML=h;document.getElementById('flow').scrollTop=0;
+async function installApp(){if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;render();}
+function dayList(date){return S.appointments.filter(a=>a.date===date);}
+function weekList(){const w=weekRange(selectedDate);return S.appointments.filter(a=>a.date>=w.start&&a.date<=w.end);}
+function total(list){return list.reduce((s,a)=>s+a.price,0);}
+function commTotal(list){return list.reduce((s,a)=>s+a.price*a.commissionPct/100,0);}
+function apptHtml(a){
+  const comm=a.price*a.commissionPct/100;
+  let sub=[a.clientName?('Cliente: '+esc(a.clientName)):'',S.user.isOwner?esc(a.professionalName):'',esc(a.payment),fmtDate(a.date)].filter(Boolean).join(' · ');
+  return '<div class="appt"><div><b>'+(a.time?esc(a.time)+' · ':'')+esc(a.serviceName)+'</b><div class="small">'+sub+'</div><div class="small">Comissão ('+a.commissionPct+'%): '+money(comm)+'</div></div>'
+    +'<div class="val"><b>'+money(a.price)+'</b><br><button class="del" aria-label="Excluir atendimento" title="Excluir atendimento" onclick="delAppt('+a.id+')">🗑️</button></div></div>';
 }
-function pickService(id){var s=S.services.find(function(x){return x.id===id});sel.service=s.name;sel.value=s.price>0?s.price:'';sel.step=3;renderFlow()}
-function updCom(){var p=pro(sel.proId),v=parseFloat(sel.value)||0,com=v*(p?p.pct:0)/100;var b=document.getElementById('comBox');if(b)b.innerHTML='Comissão de '+esc(p?p.name:'')+' ('+(p?p.pct:0)+'%): <b style="color:var(--gold2);font-size:20px">'+money(com)+'</b><br><span class="mut">Casa fica com '+money(v-com)+'</span>'}
-function register(){
- var p=pro(sel.proId),v=parseFloat(sel.value)||0;
- if(!p||!sel.service||v<=0||!sel.pay){alert('Confira profissional, serviço, valor e pagamento.');return}
- var now=new Date();
- var r={id:uid(),date:today(),time:String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),proId:p.id,proName:p.name,service:sel.service,client:sel.client.trim(),value:v,pay:sel.pay,pct:p.pct,commission:Math.round(v*p.pct)/100};
- S.records.push(r);
- if(sel.apptId){var a=S.appts.find(function(x){return x.id===sel.apptId});if(a)a.status='registrado'}
- save();sel.done=r;sel.step=5;renderFlow();
+function listHtml(list,empty){return list.length?list.map(apptHtml).join(''):'<p class="mut">'+empty+'</p>';}
+function mainHtml(){
+  const u=S.user;
+  let h=header();
+  h+='<div class="row" style="margin-top:10px"><div><span class="chip">'+esc(u.name)+' · '+esc(roleLabel(u.role))+(u.isOwner?'':' · '+u.commission+'%')+'</span></div><button class="mini ghost" style="flex:0 0 auto" onclick="logout()">Sair</button></div>';
+  if(tab==='inicio')h+=homeHtml();
+  else if(tab==='agenda')h+=agendaHtml();
+  else if(tab==='caixa')h+=caixaHtml();
+  else h+=ajustesHtml();
+  if(showQuick)h+=quickHtml();
+  h+='<nav>'
+    +navBtn('inicio','🏠 Início')+navBtn('agenda','📅 Agenda')+navBtn('caixa',u.isOwner?'💰 Caixa':'💰 Meu caixa')+navBtn('ajustes','⚙️ Ajustes')
+    +'</nav>';
+  return h;
 }
-function vAgenda(){
- var list=S.appts.filter(function(x){return x.date===agendaDate}).sort(function(x,y){return x.time<y.time?-1:1});
- var h='<h1>📅 Agenda</h1><label>Dia</label><input type="date" value="'+agendaDate+'" onchange="agendaDate=this.value;render()">';
- h+='<div class="card"><h3>➕ Agendar horário</h3><div class="row"><div><label>Hora</label><input id="aTime" type="time" value="09:00"></div><div><label>Cliente</label><input id="aClient" type="text" placeholder="Nome da cliente"></div></div>';
- h+='<label>Profissional</label><select id="aPro">'+S.pros.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+' — '+esc(p.role)+'</option>'}).join('')+'</select>';
- h+='<label>Serviço</label><select id="aSvc">'+S.services.map(function(s){return '<option value="'+esc(s.name)+'">'+esc(s.cat)+' • '+esc(s.name)+'</option>'}).join('')+'</select>';
- h+='<button class="bigbtn" style="font-size:20px;padding:20px" onclick="addAppt()">Agendar</button></div>';
- h+='<h2>Horários de '+fmtD(agendaDate)+'</h2>';
- h+=list.length?list.map(function(x){var p=pro(x.proId);var st=x.status==='agendado'?'🕐 Agendado':x.status==='registrado'?'✅ Registrado':'❌ Cancelado';
-  return '<div class="item"><div><b>'+esc(x.time)+' — '+esc(x.client)+'</b><div class="small">'+esc(x.service)+' • '+esc(p?p.name:'')+'<br>'+st+'</div></div>'+(x.status==='agendado'?'<div style="display:flex;flex-direction:column;gap:8px"><button class="btn solid" onclick="openFlow(\''+x.id+'\')">Registrar</button><button class="btn danger" onclick="cancelAppt(\''+x.id+'\')">Cancelar</button></div>':'')+'</div>'}).join(''):'<div class="card mut">Nenhum horário neste dia.</div>';
- return h;
+function navBtn(id,label){return '<button class="'+(tab===id?'on':'')+'" onclick="setTab(\''+id+'\')">'+label+'</button>';}
+function setTab(t){tab=t;msg='';render();window.scrollTo(0,0);}
+async function logout(){try{await api('logout');}catch(e){}tab='inicio';render();}
+function homeHtml(){
+  const today=dayList(todayStr());
+  const week=(()=>{const keep=selectedDate;selectedDate=todayStr();const l=weekList();selectedDate=keep;return l;})();
+  let h='<h1>Olá, '+esc(S.user.name.split(' ')[0])+' 👋</h1>';
+  h+='<button class="primary quick" onclick="openQuick()">⚡ Atendimento rápido</button>';
+  h+='<div class="grid" style="margin-top:14px">';
+  if(S.user.isOwner){
+    h+='<div class="card"><div class="mut">Caixa de hoje</div><div class="big">'+money(total(today))+'</div><div class="small">'+today.length+' atendimento(s)</div></div>';
+    h+='<div class="card"><div class="mut">Comissões a pagar (semana)</div><div class="big">'+money(commTotal(week))+'</div><div class="small">Caixa da semana: '+money(total(week))+'</div></div>';
+  }else{
+    h+='<div class="card"><div class="mut">Você fez hoje</div><div class="big">'+money(total(today))+'</div><div class="small">'+today.length+' atendimento(s)</div></div>';
+    h+='<div class="card"><div class="mut">Sua comissão hoje</div><div class="big">'+money(commTotal(today))+'</div><div class="small">Na semana: '+money(commTotal(week))+'</div></div>';
+  }
+  h+='</div>';
+  h+='<h2>'+(S.user.isOwner?'Atendimentos de hoje':'Seus atendimentos de hoje')+'</h2><div class="card">'+listHtml(today,'Nenhum atendimento hoje ainda. Toque em “Atendimento rápido” para registrar.')+'</div>';
+  return h;
 }
-function addAppt(){var c=document.getElementById('aClient').value.trim();if(!c){alert('Digite o nome da cliente.');return}S.appts.push({id:uid(),date:agendaDate,time:document.getElementById('aTime').value||'09:00',client:c,proId:document.getElementById('aPro').value,service:document.getElementById('aSvc').value,status:'agendado'});save();render()}
-function cancelAppt(id){if(!confirm('Cancelar este horário?'))return;var a=S.appts.find(function(x){return x.id===id});if(a)a.status='cancelado';save();render()}
-function vCaixa(){
- var h='<h1>💰 Caixa</h1><div class="seg"><button class="'+(caixaMode==='dia'?'on':'')+'" onclick="caixaMode=\'dia\';render()">Fechamento do dia</button><button class="'+(caixaMode==='semana'?'on':'')+'" onclick="caixaMode=\'semana\';render()">Semana ter–sáb</button></div>';
- if(caixaMode==='dia'){
-  var a=recsDay(caixaDate).slice().reverse(),t=totals(a);
-  h+='<label>Dia do fechamento</label><input type="date" value="'+caixaDate+'" onchange="caixaDate=this.value;render()">';
-  h+='<div class="card"><div class="small">TOTAL DO DIA • '+t.n+' atendimento(s)</div><div class="total">'+money(t.total)+'</div><p class="mut">🏠 Casa: <b style="color:var(--gold2)">'+money(t.total-t.com)+'</b> &nbsp;•&nbsp; 👩‍🎨 Comissões: <b style="color:var(--gold2)">'+money(t.com)+'</b></p></div>';
-  h+='<div class="grid3"><div class="stat">⚡ Pix<b>'+money(t.pix)+'</b></div><div class="stat">💳 Cartão<b>'+money(t.cartao)+'</b></div><div class="stat">💵 Dinheiro<b>'+money(t.din)+'</b></div></div>';
-  var pp=perPro(a);
-  h+='<h2>Por profissional</h2>'+(pp.length?'<div class="card"><table><tr><th>Profissional</th><th>Fez</th><th>Recebe</th></tr>'+pp.map(function(x){return '<tr><td>'+esc(x.name)+'<div class="small">'+x.n+' atendimento(s)</div></td><td>'+money(x.total)+'</td><td><b style="color:var(--gold2)">'+money(x.com)+'</b></td></tr>'}).join('')+'</table></div>':'<div class="card mut">Nenhum registro neste dia.</div>');
-  h+='<h2>Registros do dia</h2>'+(a.length?a.map(function(r){return '<div class="item"><div><b>'+esc(r.service)+' — '+money(r.value)+'</b><div class="small">'+esc(r.time)+' • '+esc(r.proName)+(r.client?' • '+esc(r.client):'')+' • '+esc(r.pay)+'<br>Comissão '+r.pct+'%: '+money(r.commission)+'</div></div><button class="btn danger" onclick="delRec(\''+r.id+'\')">🗑 Apagar</button></div>'}).join(''):'<div class="card mut">Use o ⚡ Atendimento rápido para registrar.</div>');
- }else{
-  var w=weekRange(weekOff);
-  var a2=S.records.filter(function(r){return r.date>=w.start&&r.date<=w.end}),t2=totals(a2),pp2=perPro(a2);
-  h+='<div class="row" style="align-items:center"><button class="btn ghost arrow" style="flex:0 0 auto" onclick="weekOff--;render()" aria-label="Semana anterior">‹</button><div style="text-align:center"><b>Ter '+fmtD(w.start)+' a Sáb '+fmtD(w.end)+'</b><div class="small">'+(weekOff===0?'Semana atual':weekOff===-1?'Semana passada':Math.abs(weekOff)+' semanas atrás')+'</div></div><button class="btn ghost arrow" style="flex:0 0 auto" '+(weekOff>=0?'disabled':'')+' onclick="weekOff++;render()" aria-label="Próxima semana">›</button></div>';
-  h+='<div class="card"><div class="small">TOTAL DA SEMANA (TER–SÁB) • '+t2.n+' atendimento(s)</div><div class="total">'+money(t2.total)+'</div><p class="mut">🏠 Casa: <b style="color:var(--gold2)">'+money(t2.total-t2.com)+'</b> &nbsp;•&nbsp; 👩‍🎨 Comissões: <b style="color:var(--gold2)">'+money(t2.com)+'</b></p></div>';
-  h+='<div class="grid3"><div class="stat">⚡ Pix<b>'+money(t2.pix)+'</b></div><div class="stat">💳 Cartão<b>'+money(t2.cartao)+'</b></div><div class="stat">💵 Dinheiro<b>'+money(t2.din)+'</b></div></div>';
-  h+='<h2>Quanto cada uma fez e recebe</h2>'+(pp2.length?'<div class="card"><table><tr><th>Profissional</th><th>Fez</th><th>Recebe</th></tr>'+pp2.map(function(x){return '<tr><td>'+esc(x.name)+'<div class="small">'+x.n+' atendimento(s)</div></td><td>'+money(x.total)+'</td><td><b style="color:var(--gold2)">'+money(x.com)+'</b></td></tr>'}).join('')+'</table></div>':'<div class="card mut">Nenhum registro nesta semana. Use as setas para ver semanas passadas.</div>');
- }
- return h;
+function agendaHtml(){
+  let h='<h1>Agenda do dia</h1><label for="agendaDate">Data</label><input id="agendaDate" type="date" value="'+selectedDate+'" onchange="selectedDate=this.value;render()">';
+  h+='<div style="height:12px"></div><button class="primary" onclick="openQuick()">⚡ Registrar atendimento</button>';
+  h+='<h2>'+fmtDate(selectedDate)+'</h2><div class="card">'+listHtml(dayList(selectedDate),'Nenhum atendimento neste dia.')+'</div>';
+  return h;
 }
-function delRec(id){if(!confirm('Apagar este registro do caixa?'))return;S.records=S.records.filter(function(r){return r.id!==id});save();render()}
-function vAjustes(){
- var h='<h1>⚙️ Ajustes</h1>';
- h+='<div class="card"><h3>📱 Este celular é de quem?</h3><select onchange="S.owner=this.value;save();render()"><option value="">— escolher —</option><option '+(S.owner==='Recepção / Caixa'?'selected':'')+'>Recepção / Caixa</option>'+S.pros.map(function(p){return '<option '+(S.owner===p.name?'selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select><p class="small">Aparece na saudação da tela inicial deste aparelho.</p></div>';
- h+='<div class="card"><h3>⬇️ Baixar no celular</h3><p class="mut"><b style="color:var(--gold2)">Android (Chrome):</b></p><ol><li>Abra este link no Chrome.</li><li>Toque nos <b>três pontinhos ⋮</b> no canto superior.</li><li>Toque em <b>“Adicionar à tela inicial”</b> (ou “Instalar app”).</li><li>Confirme em <b>Adicionar</b>. O ícone Lumina aparece na tela inicial.</li></ol><p class="mut"><b style="color:var(--gold2)">iPhone (Safari):</b></p><ol><li>Abra este link no Safari.</li><li>Toque no botão <b>Compartilhar ⬆️</b> na barra inferior.</li><li>Role e toque em <b>“Adicionar à Tela de Início”</b>.</li><li>Toque em <b>Adicionar</b>. Pronto: abre como aplicativo.</li></ol></div>';
- h+='<h2>👩‍🎨 Profissionais</h2><p class="small">Nome, função e % de comissão — toque para editar. Manicures começam a 60%; demais funções a 50% provisório, ajuste aqui.</p>';
- h+=S.pros.map(function(p){return '<div class="editrow"><input value="'+esc(p.name)+'" aria-label="Nome" onchange="updPro(\''+p.id+'\',\'name\',this.value)"><input value="'+esc(p.role)+'" aria-label="Função" onchange="updPro(\''+p.id+'\',\'role\',this.value)"><input type="number" min="0" max="100" value="'+p.pct+'" aria-label="Comissão %" onchange="updPro(\''+p.id+'\',\'pct\',this.value)"><button class="x" onclick="delPro(\''+p.id+'\')" aria-label="Remover">🗑</button></div>'}).join('');
- h+='<button class="btn solid" style="width:100%" onclick="addPro()">➕ Adicionar profissional</button>';
- h+='<h2>💅 Serviços</h2><p class="small">Serviços do site da Lumina, sem preço inventado: preço zerado é digitado na hora do registro. Preencha o preço aqui quando quiser deixar fixo.</p>';
- h+=S.services.map(function(s){return '<div class="editrow svc"><input value="'+esc(s.name)+'" aria-label="Serviço" onchange="updSvc(\''+s.id+'\',\'name\',this.value)"><input value="'+esc(s.cat)+'" aria-label="Categoria" onchange="updSvc(\''+s.id+'\',\'cat\',this.value)"><input type="number" min="0" step="0.01" value="'+s.price+'" aria-label="Preço" onchange="updSvc(\''+s.id+'\',\'price\',this.value)"><button class="x" onclick="delSvc(\''+s.id+'\')" aria-label="Remover">🗑</button></div>'}).join('');
- h+='<button class="btn solid" style="width:100%" onclick="addSvc()">➕ Adicionar serviço</button>';
- h+='<div class="card" style="margin-top:26px"><h3>🧪 Demonstração</h3><p class="mut">Os dados ficam só neste aparelho. Para recomeçar do zero:</p><button class="btn danger" onclick="resetAll()">Apagar tudo e restaurar o padrão</button></div>';
- return h;
+function caixaHtml(){
+  const w=weekRange(selectedDate);
+  const day=dayList(selectedDate),week=weekList();
+  let h='<h1>'+(S.user.isOwner?'Caixa do salão':'Meu caixa')+'</h1>';
+  h+='<label for="caixaDate">Dia de referência</label><input id="caixaDate" type="date" value="'+selectedDate+'" onchange="selectedDate=this.value;render()">';
+  h+='<div class="grid" style="margin-top:14px">';
+  h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Caixa do dia':'Você fez no dia')+'</div><div class="big">'+money(total(day))+'</div><div class="small">'+fmtDate(selectedDate)+' · '+day.length+' atendimento(s)</div></div>';
+  h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Caixa da semana (ter–sáb)':'Você fez na semana (ter–sáb)')+'</div><div class="big">'+money(total(week))+'</div><div class="small">'+fmtDate(w.start)+' a '+fmtDate(w.end)+'</div></div>';
+  h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Comissões do dia':'Sua comissão do dia')+'</div><div class="big">'+money(commTotal(day))+'</div></div>';
+  h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Comissões da semana':'Sua comissão da semana')+'</div><div class="big">'+money(commTotal(week))+'</div></div>';
+  h+='</div>';
+  if(S.user.isOwner){
+    h+='<h2>Comissões a pagar na semana</h2><div class="card">';
+    const pros=S.professionals.filter(p=>!p.isOwner);
+    if(!pros.length)h+='<p class="mut">Nenhuma profissional cadastrada ainda.</p>';
+    else{
+      h+='<table><tr><th>Profissional</th><th class="r">Fez</th><th class="r">Comissão</th></tr>';
+      pros.forEach(p=>{const l=week.filter(a=>a.professionalId===p.id);h+='<tr><td>'+esc(p.name)+'<div class="small">'+esc(roleLabel(p.role))+' · '+p.commission+'%</div></td><td class="r">'+money(total(l))+'</td><td class="r"><b>'+money(commTotal(l))+'</b></td></tr>';});
+      h+='</table>';
+    }
+    h+='</div>';
+  }
+  h+='<h2>Histórico da semana (terça a sábado)</h2><div class="card">'+listHtml(week,'Nenhum atendimento nesta semana.')+'</div>';
+  return h;
 }
-function updPro(id,k,v){var p=pro(id);if(!p)return;p[k]=k==='pct'?Math.min(100,Math.max(0,parseFloat(v)||0)):v;save();render()}
-function addPro(){S.pros.push({id:uid(),name:'Nova profissional',role:'Função',pct:50});save();render()}
-function delPro(id){var p=pro(id);if(!confirm('Remover '+(p?p.name:'')+' da equipe?'))return;S.pros=S.pros.filter(function(x){return x.id!==id});save();render()}
-function updSvc(id,k,v){var s=S.services.find(function(x){return x.id===id});if(!s)return;s[k]=k==='price'?Math.max(0,parseFloat(v)||0):v;save();render()}
-function addSvc(){S.services.push({id:uid(),name:'Novo serviço',cat:'Outros',price:0});save();render()}
-function delSvc(id){if(!confirm('Remover este serviço?'))return;S.services=S.services.filter(function(x){return x.id!==id});save();render()}
-function resetAll(){if(!confirm('Apagar registros, agenda e ajustes deste aparelho?'))return;S=seed();save();weekOff=0;render()}
-render();
+function roleOptions(current){
+  return ['manicure','cabeleireira','depiladora','podóloga'].map(r=>'<option value="'+r+'"'+(r===current?' selected':'')+'>'+roleLabel(r)+'</option>').join('');
+}
+function ajustesHtml(){
+  const u=S.user;
+  let h='<h1>Ajustes</h1>';
+  if(!u.isOwner){
+    h+='<div class="card"><h3>'+esc(u.name)+'</h3><p class="mut">Função: '+esc(roleLabel(u.role))+'<br>Sua comissão: <b>'+u.commission+'%</b></p><p class="small">Para mudar nome, função ou comissão, fale com a dona.</p></div>';
+  }else{
+    h+='<h2>Profissionais</h2>';
+    S.professionals.forEach(p=>{
+      h+='<div class="card"><label>Nome</label><input id="proName'+p.id+'" value="'+esc(p.name)+'">';
+      if(p.isOwner)h+='<p class="mut">Dona / recepção — vê tudo.</p>';
+      else{
+        h+='<label>Função</label><select id="proRole'+p.id+'">'+roleOptions(p.role)+'</select>';
+        h+='<label>Comissão (%)</label><input id="proComm'+p.id+'" type="number" min="0" max="100" step="1" value="'+p.commission+'">';
+      }
+      h+='<label>Nova senha (só se quiser trocar)</label><input id="proPass'+p.id+'" type="password" placeholder="Deixe vazio para manter">';
+      h+='<div style="height:12px"></div><div class="row"><button class="primary" onclick="savePro('+p.id+','+(p.isOwner?'true':'false')+')">Salvar</button>';
+      if(p.id!==u.id)h+='<button class="danger" onclick="delPro('+p.id+',\''+esc(p.name).replace(/'/g,'')+'\')">Remover</button>';
+      h+='</div></div>';
+    });
+    h+='<div class="card"><h3>Cadastrar profissional manualmente</h3>';
+    h+='<label>Nome</label><input id="newProName" placeholder="Nome da profissional">';
+    h+='<label>Função</label><select id="newProRole">'+roleOptions('manicure')+'</select>';
+    h+='<label>Comissão (%) — vazio usa o padrão da função</label><input id="newProComm" type="number" min="0" max="100" placeholder="Ex.: 60">';
+    h+='<label>Senha temporária para ela entrar</label><input id="newProPass" placeholder="Ex.: lumina123">';
+    h+='<div style="height:12px"></div><button class="primary" onclick="addPro()">Cadastrar profissional</button></div>';
+    h+='<h2>Serviços e preços</h2><div class="card"><p class="small">Preço em branco/zero: você digita o valor na hora do atendimento. Toque em Salvar depois de editar.</p>';
+    let lastCat='';
+    S.services.forEach(s=>{
+      if(s.category!==lastCat){h+='<h3 style="margin-top:16px;color:var(--gold)">'+esc(s.category)+'</h3>';lastCat=s.category;}
+      h+='<div class="svc"><input id="svcName'+s.id+'" value="'+esc(s.name)+'" aria-label="Nome do serviço"><input id="svcPrice'+s.id+'" type="number" min="0" step="0.01" inputmode="decimal" value="'+(s.price||'')+'" placeholder="R$ preço" aria-label="Preço"></div>';
+      h+='<div class="row" style="margin-bottom:8px"><button class="mini" onclick="saveSvc('+s.id+',\''+esc(s.category).replace(/'/g,'')+'\')">Salvar '+esc(s.name)+'</button><button class="mini danger" style="flex:0 0 auto" onclick="delSvc('+s.id+')">Excluir</button></div>';
+    });
+    h+='</div><div class="card"><h3>Adicionar serviço</h3><label>Categoria</label><input id="newSvcCat" placeholder="Ex.: Cabelo"><label>Serviço</label><input id="newSvcName" placeholder="Nome do serviço"><label>Preço (R$)</label><input id="newSvcPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"><div style="height:12px"></div><button class="primary" onclick="addSvc()">Adicionar serviço</button></div>';
+    h+='<h2>Código da dona</h2><div class="card"><p class="mut">Quem tiver este código pode criar conta de dona/recepção. Troque quando quiser.</p><label>Código atual</label><input id="ownerCodeInput" value="'+esc(S.ownerCode||'')+'"><div style="height:12px"></div><button class="primary" onclick="saveOwnerCode()">Salvar código da dona</button></div>';
+  }
+  h+='<h2>Minha senha</h2><div class="card"><label>Nova senha</label><input id="myNewPass" type="password" placeholder="Nova senha"><div style="height:12px"></div><button onclick="changeMyPass()">Trocar minha senha</button></div>';
+  if(installPrompt)h+='<button class="ghost" onclick="installApp()">📲 Instalar na tela inicial</button>';
+  if(u.isOwner)h+='<h2>Zona de perigo</h2><div class="card"><p class="mut">Excluir a sua conta de dona apaga o seu acesso (e os atendimentos registrados no seu nome).</p><button class="danger" onclick="delSelf()">Excluir minha conta</button></div>';
+  return h;
+}
+function openQuick(){showQuick=true;msg='';render();}
+function closeQuick(){showQuick=false;render();}
+function quickHtml(){
+  const u=S.user;
+  const pros=S.professionals.filter(p=>!p.isOwner);
+  let h='<div class="modal"><div class="box"><h1 style="margin-top:0">⚡ Atendimento rápido</h1>';
+  if(u.isOwner){
+    if(!pros.length)h+='<p class="mut">Ainda não há profissional cadastrada. Peça para ela se cadastrar em “Sou profissional” ou cadastre nos Ajustes.</p>';
+    h+='<label for="qPro">Profissional</label><select id="qPro">'+pros.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ('+esc(roleLabel(p.role))+' · '+p.commission+'%)</option>').join('')+'</select>';
+  }else{
+    h+='<p><span class="chip">'+esc(u.name)+' · sua comissão '+u.commission+'%</span></p>';
+  }
+  let lastCat='',opts='';
+  S.services.forEach(s=>{
+    if(s.category!==lastCat){if(lastCat)opts+='</optgroup>';opts+='<optgroup label="'+esc(s.category)+'">';lastCat=s.category;}
+    opts+='<option value="'+s.id+'" data-price="'+s.price+'">'+esc(s.name)+(s.price?' — '+money(s.price):'')+'</option>';
+  });
+  if(lastCat)opts+='</optgroup>';
+  const first=S.services[0];
+  h+='<label for="qSvc">Serviço</label><select id="qSvc" onchange="qPrice.value=this.options[this.selectedIndex].dataset.price||\'\'">'+opts+'</select>';
+  h+='<label for="qClient">Cliente (opcional)</label><input id="qClient" placeholder="Nome da cliente">';
+  h+='<div class="row"><div><label for="qDate">Data</label><input id="qDate" type="date" value="'+selectedDate+'"></div><div><label for="qTime">Hora</label><input id="qTime" type="time"></div></div>';
+  h+='<label for="qPrice">Valor (R$)</label><input id="qPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 50" value="'+(first&&first.price?first.price:'')+'">';
+  h+='<label for="qPay">Pagamento</label><select id="qPay"><option>Pix</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option></select>';
+  h+='<div style="height:16px"></div><button class="primary quick" '+(busy?'disabled':'')+' onclick="saveQuick()">'+(busy?'Salvando...':'Salvar atendimento')+'</button>';
+  h+='<div style="height:10px"></div><button class="ghost" onclick="closeQuick()">Cancelar</button></div></div>';
+  return h;
+}
+async function saveQuick(){
+  const data={serviceId:document.getElementById('qSvc').value,clientName:document.getElementById('qClient').value,date:document.getElementById('qDate').value,time:document.getElementById('qTime').value,price:document.getElementById('qPrice').value,payment:document.getElementById('qPay').value};
+  if(S.user.isOwner){const sel=document.getElementById('qPro');data.professionalId=sel?sel.value:'';}
+  try{await api('createAppointment',data);showQuick=false;selectedDate=data.date;note('Atendimento salvo ✅');}catch(e){showQuick=true;render();}
+}
+async function delAppt(id){if(!confirm('Excluir este atendimento?'))return;try{await api('deleteAppointment',{id});note('Atendimento excluído.');}catch(e){}}
+async function savePro(id,isOwner){
+  const data={id,isOwner,name:document.getElementById('proName'+id).value,password:document.getElementById('proPass'+id).value};
+  if(!isOwner){data.role=document.getElementById('proRole'+id).value;data.commission=document.getElementById('proComm'+id).value;}
+  try{await api('updateProfessional',data);note('Profissional salva ✅');}catch(e){}
+}
+async function delPro(id,name){if(!confirm('Remover '+name+'? Os atendimentos dela também serão apagados.'))return;try{await api('deleteProfessional',{id});note('Profissional removida.');}catch(e){}}
+async function addPro(){
+  try{await api('addProfessional',{name:document.getElementById('newProName').value,role:document.getElementById('newProRole').value,commission:document.getElementById('newProComm').value,password:document.getElementById('newProPass').value});note('Profissional cadastrada ✅');}catch(e){}
+}
+async function saveSvc(id,category){
+  try{await api('updateService',{id,category,name:document.getElementById('svcName'+id).value,price:document.getElementById('svcPrice'+id).value});note('Serviço salvo ✅');}catch(e){}
+}
+async function delSvc(id){if(!confirm('Excluir este serviço?'))return;try{await api('deleteService',{id});note('Serviço excluído.');}catch(e){}}
+async function addSvc(){
+  try{await api('addService',{category:document.getElementById('newSvcCat').value,name:document.getElementById('newSvcName').value,price:document.getElementById('newSvcPrice').value});note('Serviço adicionado ✅');}catch(e){}
+}
+async function saveOwnerCode(){
+  try{await api('changeOwnerCode',{ownerCode:document.getElementById('ownerCodeInput').value});note('Código da dona atualizado ✅');}catch(e){}
+}
+async function changeMyPass(){
+  try{await api('changeMyPassword',{password:document.getElementById('myNewPass').value});note('Senha trocada ✅');}catch(e){}
+}
+async function delSelf(){
+  if(!confirm('Excluir a sua conta de dona? Você sairá do aplicativo.'))return;
+  try{await api('deleteSelf');tab='inicio';authMode='login';render();}catch(e){}
+}
+api('bootstrap').catch(()=>{});
 </script>
 </body>
 </html>
