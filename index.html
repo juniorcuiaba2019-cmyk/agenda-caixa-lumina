@@ -189,7 +189,7 @@ function caixaHtml(){
   const day=doneDay(selectedDate),quin=quinzenaList();
   let h='<h1>'+(S.user.isOwner?'Caixa do salão':'Meu caixa')+'</h1>';
   h+='<p class="mut">O caixa conta somente atendimentos <b>realizados</b>. Agendamentos futuros não entram.</p>';
-  h+='<label for="caixaDate">Dia de referência</label><input id="caixaDate" type="date" value="'+selectedDate+'" onchange="selectedDate=this.value;render()">';   h+='<p class="mut" style="text-align:center"><b>'+quinzenaLabel(selectedDate)+'</b></p>';   h+='<div class="row" style="margin-top:12px"><button onclick="shiftQuinzena(-1)">◀ Quinzena anterior</button><button onclick="shiftQuinzena(1)" '+(w.end>=todayStr()?'disabled':'')+'>Próxima quinzena ▶</button></div>';    
+  h+='<label for="caixaDate">Dia de referência</label><input id="caixaDate" type="date" value="'+selectedDate+'" onchange="selectedDate=this.value;render()">';   h+='<p class="mut" style="text-align:center"><b>'+quinzenaLabel(selectedDate)+'</b></p>';   h+='<div class="row" style="margin-top:12px"><button onclick="shiftQuinzena(-1)">◀ Quinzena anterior</button><button onclick="shiftQuinzena(1)" '+(w.end>=todayStr()?'disabled':'')+'>Próxima quinzena ▶</button></div>';h+='<button class="primary" style="width:100%;margin-top:12px" onclick="baixarPdfQuinzena()">⬇ Baixar PDF</button><p class="small" style="margin:8px 2px 0">Registros com mais de 90 dias são apagados automaticamente. Baixe o PDF da quinzena para guardar o histórico.</p>';    
   h+='<div class="grid" style="margin-top:14px">';
   h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Caixa do dia':'Você fez no dia')+'</div><div class="big">'+money(total(day))+'</div><div class="small">'+fmtDate(selectedDate)+' · '+day.length+' atendimento(s)</div></div>';
   h+='<div class="card"><div class="mut">'+(S.user.isOwner?'Caixa da quinzena':'Você fez na quinzena')+'</div><div class="big">'+money(total(quin))+'</div><div class="small">'+fmtDate(w.start)+' a '+fmtDate(w.end)+'</div></div>';
@@ -215,7 +215,7 @@ function roleOptions(current){
 }
 function ajustesHtml(){
   const u=S.user;
-  let h='<h1>Ajustes</h1>';
+  let h='<h1>Ajustes</h1><p class="small">Registros com mais de 90 dias são apagados automaticamente. Baixe o PDF da quinzena para guardar o histórico.</p>';
   if(!u.isOwner){
     h+='<div class="card"><h3>'+esc(u.name)+'</h3><p class="mut">Função: '+esc(roleLabel(u.role))+'<br>Sua comissão: <b>'+u.commission+'%</b></p><p class="small">Para mudar nome, função ou comissão, fale com a dona.</p></div>';
   }else{
