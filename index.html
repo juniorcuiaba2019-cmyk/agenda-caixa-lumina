@@ -71,7 +71,7 @@ function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 function fmtDate(s){if(!s)return '';const p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
-function weekRange(s){const p=s.split('-').map(Number);const d=new Date(p[0],p[1]-1,p[2]);const dow=d.getDay();const back=dow>=2?dow-2:dow+5;const tue=new Date(d);tue.setDate(d.getDate()-back);const sat=new Date(tue);sat.setDate(tue.getDate()+4);const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');return{start:f(tue),end:f(sat)};}
+function weekRange(s){const p=s.split('-').map(Number);const d=new Date(p[0],p[1]-1,p[2]);const dow=d.getDay();const back=dow>=2?dow-2:dow+5;const tue=new Date(d);tue.setDate(d.getDate()-back);const sat=new Date(tue);sat.setDate(tue.getDate()+(dow===0?5:dow===1?6:4));const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');return{start:f(tue),end:f(sat)};}
 function roleLabel(r){return {manicure:'Manicure',cabeleireira:'Cabeleireira',depiladora:'Depiladora','podóloga':'Podóloga',dona:'Dona / recepção'}[r]||r;}
 async function api(action,data){
   busy=true;render();
