@@ -150,7 +150,7 @@ function mainHtml(){
   return h;
 }
 function navBtn(id,label){return '<button class="'+(tab===id?'on':'')+'" onclick="setTab(\''+id+'\')">'+label+'</button>';}
-async function refreshState(){if(!S.user||S.user.mustChangePassword||busy||showForm||editing||confirmState)return;try{const r=await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'bootstrap'})});const j=await r.json().catch(()=>({}));if(r.ok&&j.user){S=j;render();}}catch(e){}} function setTab(t){tab=t;msg='';render();window.scrollTo(0,0);refreshState();} document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshState();}); window.addEventListener('focus',refreshState); setInterval(refreshState,30000);
+async function refreshState(){if(!S.user||S.user.mustChangePassword||tab==='ajustes'||busy||showForm||editing||confirmState)return;try{const r=await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'bootstrap'})});const j=await r.json().catch(()=>({}));if(r.ok&&j.user){S=j;render();}}catch(e){}} function setTab(t){tab=t;msg='';render();window.scrollTo(0,0);refreshState();} document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshState();}); window.addEventListener('focus',refreshState); setInterval(refreshState,30000);
 async function logout(){try{await api('logout');}catch(e){}tab='inicio';render();}
 function homeHtml(){
   const today=doneDay(todayStr());
