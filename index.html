@@ -335,5 +335,5 @@ async function delSelf(){
 }
 function askConfirm(text,fn){confirmState={text,fn};render();}function cancelConfirm(){confirmState=null;render();}async function doConfirm(){const c=confirmState;confirmState=null;render();if(c&&c.fn)await c.fn();}function confirmHtml(){return '<div class="modal"><div class="box"><h1 style="margin-top:0">Tem certeza?</h1><p class="mut">'+esc(confirmState.text)+'</p><button class="primary" onclick="doConfirm()">Sim, confirmar</button><div style="height:10px"></div><button class="ghost" onclick="cancelConfirm()">Não, voltar</button></div></div>';}function togglePw(id,btn){const i=document.getElementById(id);if(!i)return;const show=i.type==='password';i.type=show?'text':'password';btn.textContent=show?'🙈':'👁️';btn.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');btn.title=show?'Ocultar senha':'Mostrar senha';i.focus();}api('bootstrap').catch(()=>{});
 </script>
-<script src="/pdf.js?v=2"></script></body>
+<script src="/pdf.js?v=3"></script></body>
 </html>
