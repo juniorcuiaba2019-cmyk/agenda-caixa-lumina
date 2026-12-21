@@ -56,7 +56,7 @@ nav button.on{color:var(--gold);background:#241b0e}
 .modal .box{max-width:600px;margin:0 auto;background:linear-gradient(160deg,#241c10,#14110c);border:1px solid var(--gold);border-radius:22px;padding:20px}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 4px;border-bottom:1px solid var(--line);text-align:left}td.r,th.r{text-align:right}
 .svc{display:grid;grid-template-columns:1fr 110px;gap:8px;margin:8px 0}.svc input{padding:12px;font-size:15px}
-.mini{width:auto;padding:11px 14px;font-size:14px}
+.mini{width:auto;padding:11px 14px;font-size:14px} .pw{position:relative}.pw input{padding-right:60px}.pw button.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto;padding:10px 12px;background:transparent;border:none;font-size:20px;line-height:1}
 </style>
 </head>
 <body>
@@ -102,10 +102,10 @@ function loginHtml(){
     h+='<p class="small">A comissão começa no padrão da função e a dona pode ajustar depois.</p>';
   }
   if(authMode==='dona'){
-    h+='<label for="authCode">Código da dona</label><input id="authCode" placeholder="Código entregue pelo Junior" autocomplete="off">';
+    h+='<label for="authCode">Código da dona</label><div class="pw"><input id="authCode" type="password" placeholder="Código entregue pelo Junior" autocomplete="off"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'authCode\',this)">👁️</button></div>';
     h+='<p class="small">Só quem tem o código cria a conta da dona/recepção, que vê o caixa inteiro e a agenda de todas.</p>';
   }
-  h+='<label for="authPass">Senha</label><input id="authPass" type="password" autocomplete="current-password" placeholder="Sua senha">';
+  h+='<label for="authPass">Senha</label><div class="pw"><input id="authPass" type="password" autocomplete="current-password" placeholder="Sua senha"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'authPass\',this)">👁️</button></div>';
   const label=authMode==='login'?'Entrar':(authMode==='pro'?'Criar meu cadastro':'Criar conta da dona');
   h+='<div style="height:16px"></div><button class="primary" '+(busy?'disabled':'')+' onclick="submitAuth()">'+(busy?'Aguarde...':label)+'</button></div>';
   if(installPrompt)h+='<button class="ghost" onclick="installApp()">📲 Instalar na tela inicial</button>';
@@ -227,7 +227,7 @@ function ajustesHtml(){
         h+='<label>Função</label><select id="proRole'+p.id+'">'+roleOptions(p.role)+'</select>';
         h+='<label>Comissão (%)</label><input id="proComm'+p.id+'" type="number" min="0" max="100" step="1" value="'+p.commission+'">';
       }
-      h+='<label>Nova senha (só se quiser trocar)</label><input id="proPass'+p.id+'" type="password" placeholder="Deixe vazio para manter">';
+      h+='<label>Nova senha (só se quiser trocar)</label><div class="pw"><input id="proPass'+p.id+'" type="password" placeholder="Deixe vazio para manter"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'proPass'+p.id+'\',this)">👁️</button></div>';
       h+='<div style="height:12px"></div><div class="row"><button class="primary" onclick="savePro('+p.id+','+(p.isOwner?'true':'false')+')">Salvar</button>';
       if(p.id!==u.id)h+='<button class="danger" onclick="delPro('+p.id+',\''+esc(p.name).replace(/'/g,'')+'\')">Remover</button>';
       h+='</div></div>';
@@ -236,7 +236,7 @@ function ajustesHtml(){
     h+='<label>Nome</label><input id="newProName" placeholder="Nome da profissional">';
     h+='<label>Função</label><select id="newProRole">'+roleOptions('manicure')+'</select>';
     h+='<label>Comissão (%) — vazio usa o padrão da função</label><input id="newProComm" type="number" min="0" max="100" placeholder="Ex.: 60">';
-    h+='<label>Senha temporária para ela entrar</label><input id="newProPass" placeholder="Ex.: lumina123">';
+    h+='<label>Senha temporária para ela entrar</label><div class="pw"><input id="newProPass" type="password" placeholder="Ex.: lumina123"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'newProPass\',this)">👁️</button></div>';
     h+='<div style="height:12px"></div><button class="primary" onclick="addPro()">Cadastrar profissional</button></div>';
     h+='<h2>Serviços e preços</h2><div class="card"><p class="small">Preço em branco/zero: você digita o valor na hora do atendimento. Toque em Salvar depois de editar.</p>';
     let lastCat='';
@@ -246,9 +246,9 @@ function ajustesHtml(){
       h+='<div class="row" style="margin-bottom:8px"><button class="mini" onclick="saveSvc('+s.id+',\''+esc(s.category).replace(/'/g,'')+'\')">Salvar '+esc(s.name)+'</button><button class="mini danger" style="flex:0 0 auto" onclick="delSvc('+s.id+')">Excluir</button></div>';
     });
     h+='</div><div class="card"><h3>Adicionar serviço</h3><label>Categoria</label><input id="newSvcCat" placeholder="Ex.: Cabelo"><label>Serviço</label><input id="newSvcName" placeholder="Nome do serviço"><label>Preço (R$)</label><input id="newSvcPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"><div style="height:12px"></div><button class="primary" onclick="addSvc()">Adicionar serviço</button></div>';
-    h+='<h2>Código da dona</h2><div class="card"><p class="mut">Quem tiver este código pode criar conta de dona/recepção. Troque quando quiser.</p><label>Código atual</label><input id="ownerCodeInput" value="'+esc(S.ownerCode||'')+'"><div style="height:12px"></div><button class="primary" onclick="saveOwnerCode()">Salvar código da dona</button></div>';
+    h+='<h2>Código da dona</h2><div class="card"><p class="mut">Quem tiver este código pode criar conta de dona/recepção. Troque quando quiser.</p><label>Código atual</label><div class="pw"><input id="ownerCodeInput" type="password" value="'+esc(S.ownerCode||'')+'"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'ownerCodeInput\',this)">👁️</button></div><div style="height:12px"></div><button class="primary" onclick="saveOwnerCode()">Salvar código da dona</button></div>';
   }
-  h+='<h2>Minha senha</h2><div class="card"><label>Nova senha</label><input id="myNewPass" type="password" placeholder="Nova senha"><div style="height:12px"></div><button onclick="changeMyPass()">Trocar minha senha</button></div>';
+  h+='<h2>Minha senha</h2><div class="card"><label>Nova senha</label><div class="pw"><input id="myNewPass" type="password" placeholder="Nova senha"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'myNewPass\',this)">👁️</button></div><div style="height:12px"></div><button onclick="changeMyPass()">Trocar minha senha</button></div>';
   if(installPrompt)h+='<button class="ghost" onclick="installApp()">📲 Instalar na tela inicial</button>';
   if(u.isOwner)h+='<h2>Zona de perigo</h2><div class="card"><p class="mut">Excluir a sua conta de dona apaga o seu acesso (e os atendimentos registrados no seu nome).</p><button class="danger" onclick="delSelf()">Excluir minha conta</button></div>';
   return h;
@@ -333,7 +333,7 @@ async function delSelf(){
   askConfirm('Excluir a sua conta de dona? Você sairá do aplicativo.',async()=>{
   try{await api('deleteSelf');tab='inicio';authMode='login';render();}catch(e){}});
 }
-function askConfirm(text,fn){confirmState={text,fn};render();}function cancelConfirm(){confirmState=null;render();}async function doConfirm(){const c=confirmState;confirmState=null;render();if(c&&c.fn)await c.fn();}function confirmHtml(){return '<div class="modal"><div class="box"><h1 style="margin-top:0">Tem certeza?</h1><p class="mut">'+esc(confirmState.text)+'</p><button class="primary" onclick="doConfirm()">Sim, confirmar</button><div style="height:10px"></div><button class="ghost" onclick="cancelConfirm()">Não, voltar</button></div></div>';}api('bootstrap').catch(()=>{});
+function askConfirm(text,fn){confirmState={text,fn};render();}function cancelConfirm(){confirmState=null;render();}async function doConfirm(){const c=confirmState;confirmState=null;render();if(c&&c.fn)await c.fn();}function confirmHtml(){return '<div class="modal"><div class="box"><h1 style="margin-top:0">Tem certeza?</h1><p class="mut">'+esc(confirmState.text)+'</p><button class="primary" onclick="doConfirm()">Sim, confirmar</button><div style="height:10px"></div><button class="ghost" onclick="cancelConfirm()">Não, voltar</button></div></div>';}function togglePw(id,btn){const i=document.getElementById(id);if(!i)return;const show=i.type==='password';i.type=show?'text':'password';btn.textContent=show?'🙈':'👁️';btn.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');btn.title=show?'Ocultar senha':'Mostrar senha';i.focus();}api('bootstrap').catch(()=>{});
 </script>
 </body>
 </html>
