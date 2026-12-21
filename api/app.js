@@ -30,8 +30,8 @@ function publicUser(u) {
 async function ensureDb() {
   await sql`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, name_key TEXT UNIQUE NOT NULL, role TEXT NOT NULL, is_owner BOOLEAN NOT NULL DEFAULT FALSE, commission NUMERIC NOT NULL DEFAULT 50, password_hash TEXT NOT NULL, salt TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
   await sql`CREATE TABLE IF NOT EXISTS services (id SERIAL PRIMARY KEY, category TEXT NOT NULL, name TEXT NOT NULL, price NUMERIC NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0)`;
-  await sql`CREATE TABLE IF NOT EXISTS appointments (id SERIAL PRIMARY KEY, professional_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, service_id INT REFERENCES services(id) ON DELETE SET NULL, service_name TEXT NOT NULL, client_name TEXT NOT NULL DEFAULT '', date DATE NOT NULL, time TEXT NOT NULL DEFAULT '', price NUMERIC NOT NULL DEFAULT 0, commission_pct NUMERIC NOT NULL DEFAULT 50, payment TEXT NOT NULL DEFAULT 'Pix', status TEXT NOT NULL DEFAULT 'realizado', created_by INT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
-  await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'realizado'`;
+  await sql`CREATE TABLE IF NOT EXISTS appointments (id SERIAL PRIMARY KEY, professional_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, service_id INT REFERENCES services(id) ON DELETE SET NULL, service_name TEXT NOT NULL, client_name TEXT NOT NULL DEFAULT '', client_phone TEXT NOT NULL DEFAULT '', date DATE NOT NULL, time TEXT NOT NULL DEFAULT '', price NUMERIC NOT NULL DEFAULT 0, commission_pct NUMERIC NOT NULL DEFAULT 50, payment TEXT NOT NULL DEFAULT 'Pix', status TEXT NOT NULL DEFAULT 'realizado', created_by INT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+  await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'realizado'`;   await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS client_phone TEXT NOT NULL DEFAULT ''`;
   await sql`CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)`;
   await sql`DELETE FROM appointments WHERE date < ((now() AT TIME ZONE 'America/Manaus')::date - 90)`; await sql`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
   if (INITIAL_OWNER_CODE) {
@@ -76,21 +76,21 @@ async function bootstrap(user) {
   let appointments;
   if (user.is_owner) {
     professionals = await sql`SELECT * FROM users ORDER BY is_owner DESC, name`;
-    appointments = await sql`SELECT a.id, a.professional_id, a.service_id, a.service_name, a.client_name, to_char(a.date, 'YYYY-MM-DD') AS date, a.time, a.price, a.commission_pct, a.payment, a.status, u.name AS professional_name FROM appointments a JOIN users u ON u.id = a.professional_id ORDER BY a.date, a.time, a.id`;
+    appointments = await sql`SELECT a.id, a.professional_id, a.service_id, a.service_name, a.client_name, a.client_phone, to_char(a.date, 'YYYY-MM-DD') AS date, a.time, a.price, a.commission_pct, a.payment, a.status, u.name AS professional_name FROM appointments a JOIN users u ON u.id = a.professional_id ORDER BY a.date, a.time, a.id`;
   } else {
     professionals = [user];
-    appointments = await sql`SELECT a.id, a.professional_id, a.service_id, a.service_name, a.client_name, to_char(a.date, 'YYYY-MM-DD') AS date, a.time, a.price, a.commission_pct, a.payment, a.status, u.name AS professional_name FROM appointments a JOIN users u ON u.id = a.professional_id WHERE a.professional_id = ${user.id} ORDER BY a.date, a.time, a.id`;
+    appointments = await sql`SELECT a.id, a.professional_id, a.service_id, a.service_name, a.client_name, a.client_phone, to_char(a.date, 'YYYY-MM-DD') AS date, a.time, a.price, a.commission_pct, a.payment, a.status, u.name AS professional_name FROM appointments a JOIN users u ON u.id = a.professional_id WHERE a.professional_id = ${user.id} ORDER BY a.date, a.time, a.id`;
   }
   return {
     user: publicUser(user),
     services: services.map(s => ({ id: s.id, category: s.category, name: s.name, price: Number(s.price) })),
     professionals: professionals.map(publicUser),
-    appointments: appointments.map(a => ({ id: a.id, professionalId: a.professional_id, professionalName: a.professional_name, serviceId: a.service_id, serviceName: a.service_name, clientName: a.client_name, date: a.date, time: a.time, price: Number(a.price), commissionPct: Number(a.commission_pct), payment: a.payment, status: a.status || 'realizado' })),
+    appointments: appointments.map(a => ({ id: a.id, professionalId: a.professional_id, professionalName: a.professional_name, serviceId: a.service_id, serviceName: a.service_name, clientName: a.client_name, clientPhone: a.client_phone || '', date: a.date, time: a.time, price: Number(a.price), commissionPct: Number(a.commission_pct), payment: a.payment, status: a.status || 'realizado' })),
     ownerCode: user.is_owner ? await ownerCode() : null
   };
 }
 function fail(res, status, message) { return res.status(status).json({ error: message }); }
-function cleanStatus(v) { return v === 'agendado' ? 'agendado' : 'realizado'; }
+function cleanStatus(v) { return v === 'agendado' ? 'agendado' : 'realizado'; } function cleanPhone(v) { return String(v || '').replace(/[^0-9+()\- ]/g, '').trim().slice(0, 30); }
 
 async function createUser({ name, role, isOwner, commission, password }) {
   const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
@@ -155,7 +155,7 @@ export default async function handler(req, res) {
       if (!svcs[0]) return fail(res, 400, 'Escolha o serviço.');
       const price = Number(body.price) || 0;
       if (!body.date || price < 0) return fail(res, 400, 'Informe a data do agendamento.');
-      await sql`INSERT INTO appointments (professional_id, service_id, service_name, client_name, date, time, price, commission_pct, payment, status, created_by) VALUES (${professionalId}, ${svcs[0].id}, ${svcs[0].name}, ${String(body.clientName || '').trim()}, ${body.date}, ${String(body.time || '')}, ${price}, ${Number(pros[0].commission)}, ${String(body.payment || 'Pix')}, ${cleanStatus(body.status)}, ${user.id})`;
+      await sql`INSERT INTO appointments (professional_id, service_id, service_name, client_name, client_phone, date, time, price, commission_pct, payment, status, created_by) VALUES (${professionalId}, ${svcs[0].id}, ${svcs[0].name}, ${String(body.clientName || '').trim()}, ${cleanPhone(body.clientPhone)}, ${body.date}, ${String(body.time || '')}, ${price}, ${Number(pros[0].commission)}, ${String(body.payment || 'Pix')}, ${cleanStatus(body.status)}, ${user.id})`;
       return res.json(await bootstrap(user));
     }
     if (action === 'updateAppointment') {
@@ -169,7 +169,7 @@ export default async function handler(req, res) {
       if (!svcs[0]) return fail(res, 400, 'Escolha o serviço.');
       const price = Number(body.price) || 0;
       if (!body.date || price < 0) return fail(res, 400, 'Informe a data do agendamento.');
-      await sql`UPDATE appointments SET professional_id = ${professionalId}, service_id = ${svcs[0].id}, service_name = ${svcs[0].name}, client_name = ${String(body.clientName || '').trim()}, date = ${body.date}, time = ${String(body.time || '')}, price = ${price}, commission_pct = ${Number(pros[0].commission)}, payment = ${String(body.payment || 'Pix')}, status = ${cleanStatus(body.status)} WHERE id = ${Number(body.id)}`;
+      await sql`UPDATE appointments SET professional_id = ${professionalId}, service_id = ${svcs[0].id}, service_name = ${svcs[0].name}, client_name = ${String(body.clientName || '').trim()}, client_phone = ${cleanPhone(body.clientPhone)}, date = ${body.date}, time = ${String(body.time || '')}, price = ${price}, commission_pct = ${Number(pros[0].commission)}, payment = ${String(body.payment || 'Pix')}, status = ${cleanStatus(body.status)} WHERE id = ${Number(body.id)}`;
       return res.json(await bootstrap(user));
     }
     if (action === 'deleteAppointment') {
