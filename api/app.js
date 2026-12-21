@@ -1,0 +1,230 @@
+import { neon } from '@neondatabase/serverless';
+import crypto from 'node:crypto';
+
+const sql = neon(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+const DEFAULT_OWNER_CODE = 'LUMINA-DONA-2026';
+const SEED_SERVICES = [
+  ['Cabelo','Corte'],['Cabelo','Escova'],['Cabelo','Hidratação'],['Cabelo','Progressiva'],['Cabelo','Química em geral'],['Cabelo','Penteado'],
+  ['Maquiagem','Maquiagem para eventos'],['Maquiagem','Produção completa'],
+  ['Unhas','Manicure'],['Unhas','Pedicure'],['Unhas','Alongamento'],['Unhas','Fibra'],['Unhas','Esmaltação em gel'],['Unhas','SPA dos pés'],
+  ['Sobrancelhas & Cílios','Design de sobrancelhas'],['Sobrancelhas & Cílios','Alongamento de cílios'],['Sobrancelhas & Cílios','Micropigmentação'],
+  ['Estética','Limpeza de pele'],['Estética','Massagem relaxante'],['Estética','Massagem modeladora'],['Estética','Depilação']
+];
+const ROLES = ['manicure','cabeleireira','depiladora','podóloga'];
+
+function hashPassword(password, salt) {
+  return crypto.scryptSync(String(password), salt, 64).toString('hex');
+}
+function newPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return { salt, hash: hashPassword(password, salt) };
+}
+function checkPassword(password, user) {
+  const candidate = Buffer.from(hashPassword(password, user.salt), 'hex');
+  const stored = Buffer.from(user.password_hash, 'hex');
+  return candidate.length === stored.length && crypto.timingSafeEqual(candidate, stored);
+}
+function publicUser(u) {
+  return { id: u.id, name: u.name, role: u.role, isOwner: !!u.is_owner, commission: Number(u.commission) };
+}
+async function ensureDb() {
+  await sql`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, name_key TEXT UNIQUE NOT NULL, role TEXT NOT NULL, is_owner BOOLEAN NOT NULL DEFAULT FALSE, commission NUMERIC NOT NULL DEFAULT 50, password_hash TEXT NOT NULL, salt TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+  await sql`CREATE TABLE IF NOT EXISTS services (id SERIAL PRIMARY KEY, category TEXT NOT NULL, name TEXT NOT NULL, price NUMERIC NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0)`;
+  await sql`CREATE TABLE IF NOT EXISTS appointments (id SERIAL PRIMARY KEY, professional_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, service_id INT REFERENCES services(id) ON DELETE SET NULL, service_name TEXT NOT NULL, client_name TEXT NOT NULL DEFAULT '', date DATE NOT NULL, time TEXT NOT NULL DEFAULT '', price NUMERIC NOT NULL DEFAULT 0, commission_pct NUMERIC NOT NULL DEFAULT 50, payment TEXT NOT NULL DEFAULT 'Pix', created_by INT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+  await sql`CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)`;
+  await sql`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
+  await sql`INSERT INTO settings (key, value) VALUES ('owner_code', ${DEFAULT_OWNER_CODE}) ON CONFLICT (key) DO NOTHING`;
+  const seeded = await sql`SELECT value FROM settings WHERE key = 'services_seeded'`;
+  if (!seeded.length) {
+    for (let i = 0; i < SEED_SERVICES.length; i++) {
+      await sql`INSERT INTO services (category, name, price, sort) VALUES (${SEED_SERVICES[i][0]}, ${SEED_SERVICES[i][1]}, 0, ${i})`;
+    }
+    await sql`INSERT INTO settings (key, value) VALUES ('services_seeded', '1') ON CONFLICT (key) DO NOTHING`;
+  }
+}
+async function ownerCode() {
+  const rows = await sql`SELECT value FROM settings WHERE key = 'owner_code'`;
+  return rows[0] ? rows[0].value : DEFAULT_OWNER_CODE;
+}
+function cookieValue(req, name) {
+  const raw = req.headers.cookie || '';
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > 0 && part.slice(0, idx).trim() === name) return decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return null;
+}
+async function sessionUser(req) {
+  const token = cookieValue(req, 'lumina_session');
+  if (!token) return null;
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const rows = await sql`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ${tokenHash} AND s.expires_at > now()`;
+  return rows[0] || null;
+}
+async function startSession(res, userId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  await sql`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (${tokenHash}, ${userId}, now() + interval '30 days')`;
+  res.setHeader('Set-Cookie', 'lumina_session=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000');
+}
+async function bootstrap(user) {
+  const services = await sql`SELECT id, category, name, price FROM services ORDER BY sort, id`;
+  let professionals;
+  let appointments;
+  if (user.is_owner) {
+    professionals = await sql`SELECT * FROM users ORDER BY is_owner DESC, name`;
+    appointments = await sql`SELECT a.id, a.professional_id, a.service_id, a.service_name, a.client_name, to_char(a.date, 'YYYY-MM-DD') AS date, a.time, a.price, a.commission_pct, a.payment, u.name AS professional_name FROM appointments a JOIN users u ON u.id = a.professional_id ORDER BY a.date DESC, a.time DESC, a.id DESC`;
+  } else {
+    professionals = [user];
+    appointments = await sql`SELECT a.id, a.professional_id, a.service_id, a.service_name, a.client_name, to_char(a.date, 'YYYY-MM-DD') AS date, a.time, a.price, a.commission_pct, a.payment, u.name AS professional_name FROM appointments a JOIN users u ON u.id = a.professional_id WHERE a.professional_id = ${user.id} ORDER BY a.date DESC, a.time DESC, a.id DESC`;
+  }
+  return {
+    user: publicUser(user),
+    services: services.map(s => ({ id: s.id, category: s.category, name: s.name, price: Number(s.price) })),
+    professionals: professionals.map(publicUser),
+    appointments: appointments.map(a => ({ id: a.id, professionalId: a.professional_id, professionalName: a.professional_name, serviceId: a.service_id, serviceName: a.service_name, clientName: a.client_name, date: a.date, time: a.time, price: Number(a.price), commissionPct: Number(a.commission_pct), payment: a.payment })),
+    ownerCode: user.is_owner ? await ownerCode() : null
+  };
+}
+function fail(res, status, message) { return res.status(status).json({ error: message }); }
+
+async function createUser({ name, role, isOwner, commission, password }) {
+  const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
+  if (cleanName.length < 2) throw new Error('Informe o nome.');
+  if (!password || String(password).length < 4) throw new Error('A senha precisa ter pelo menos 4 caracteres.');
+  const pw = newPassword(password);
+  const rows = await sql`INSERT INTO users (name, name_key, role, is_owner, commission, password_hash, salt) VALUES (${cleanName}, ${cleanName.toLowerCase()}, ${role}, ${!!isOwner}, ${commission}, ${pw.hash}, ${pw.salt}) RETURNING *`;
+  return rows[0];
+}
+
+export default async function handler(req, res) {
+  try {
+    await ensureDb();
+    let body = req.body || {};
+    if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+    const action = body.action || 'bootstrap';
+    const user = await sessionUser(req);
+
+    if (action === 'bootstrap') {
+      if (!user) return res.json({ user: null });
+      return res.json(await bootstrap(user));
+    }
+    if (action === 'register') {
+      const isOwner = !!body.isOwner;
+      if (isOwner) {
+        if (String(body.ownerCode || '').trim() !== await ownerCode()) return fail(res, 403, 'Código da dona incorreto.');
+      }
+      const role = isOwner ? 'dona' : (ROLES.includes(body.role) ? body.role : 'manicure');
+      const commission = isOwner ? 0 : (role === 'manicure' ? 60 : 50);
+      let created;
+      try { created = await createUser({ name: body.name, role, isOwner, commission, password: body.password }); }
+      catch (e) {
+        if (String(e.message || '').includes('duplicate') || String(e.message || '').includes('unique')) return fail(res, 409, 'Já existe uma conta com esse nome. Entre com sua senha ou use outro nome.');
+        return fail(res, 400, e.message);
+      }
+      await startSession(res, created.id);
+      return res.json(await bootstrap(created));
+    }
+    if (action === 'login') {
+      const nameKey = String(body.name || '').trim().toLowerCase();
+      const rows = await sql`SELECT * FROM users WHERE name_key = ${nameKey}`;
+      if (!rows[0] || !checkPassword(body.password || '', rows[0])) return fail(res, 401, 'Nome ou senha incorretos.');
+      await startSession(res, rows[0].id);
+      return res.json(await bootstrap(rows[0]));
+    }
+    if (!user) return fail(res, 401, 'Faça login para continuar.');
+    if (action === 'logout') {
+      const token = cookieValue(req, 'lumina_session');
+      if (token) {
+        const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+        await sql`DELETE FROM sessions WHERE token_hash = ${tokenHash}`;
+      }
+      res.setHeader('Set-Cookie', 'lumina_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+      return res.json({ user: null });
+    }
+    if (action === 'createAppointment') {
+      const professionalId = user.is_owner ? Number(body.professionalId) : user.id;
+      const pros = await sql`SELECT * FROM users WHERE id = ${professionalId}`;
+      if (!pros[0]) return fail(res, 400, 'Escolha a profissional.');
+      const svcs = await sql`SELECT * FROM services WHERE id = ${Number(body.serviceId)}`;
+      if (!svcs[0]) return fail(res, 400, 'Escolha o serviço.');
+      const price = Number(body.price);
+      if (!body.date || !(price >= 0)) return fail(res, 400, 'Informe data e valor do atendimento.');
+      await sql`INSERT INTO appointments (professional_id, service_id, service_name, client_name, date, time, price, commission_pct, payment, created_by) VALUES (${professionalId}, ${svcs[0].id}, ${svcs[0].name}, ${String(body.clientName || '').trim()}, ${body.date}, ${String(body.time || '')}, ${price}, ${Number(pros[0].commission)}, ${String(body.payment || 'Pix')}, ${user.id})`;
+      return res.json(await bootstrap(user));
+    }
+    if (action === 'deleteAppointment') {
+      if (user.is_owner) await sql`DELETE FROM appointments WHERE id = ${Number(body.id)}`;
+      else await sql`DELETE FROM appointments WHERE id = ${Number(body.id)} AND professional_id = ${user.id}`;
+      return res.json(await bootstrap(user));
+    }
+    if (action === 'changeMyPassword') {
+      if (!body.password || String(body.password).length < 4) return fail(res, 400, 'A nova senha precisa ter pelo menos 4 caracteres.');
+      const pw = newPassword(body.password);
+      await sql`UPDATE users SET password_hash = ${pw.hash}, salt = ${pw.salt} WHERE id = ${user.id}`;
+      return res.json(await bootstrap(user));
+    }
+    if (!user.is_owner) return fail(res, 403, 'Somente a dona pode fazer isso.');
+    if (action === 'addProfessional') {
+      const role = ROLES.includes(body.role) ? body.role : 'manicure';
+      const commission = body.commission === '' || body.commission == null ? (role === 'manicure' ? 60 : 50) : Number(body.commission);
+      const password = body.password ? String(body.password) : crypto.randomBytes(12).toString('hex');
+      try { await createUser({ name: body.name, role, isOwner: false, commission, password }); }
+      catch (e) {
+        if (String(e.message || '').includes('duplicate') || String(e.message || '').includes('unique')) return fail(res, 409, 'Já existe uma conta com esse nome.');
+        return fail(res, 400, e.message);
+      }
+      return res.json(await bootstrap(user));
+    }
+    if (action === 'updateProfessional') {
+      const cleanName = String(body.name || '').trim().replace(/\s+/g, ' ');
+      if (cleanName.length < 2) return fail(res, 400, 'Informe o nome.');
+      const role = body.isOwner ? 'dona' : (ROLES.includes(body.role) ? body.role : 'manicure');
+      try {
+        await sql`UPDATE users SET name = ${cleanName}, name_key = ${cleanName.toLowerCase()}, role = ${role}, commission = ${Number(body.commission) || 0} WHERE id = ${Number(body.id)}`;
+      } catch (e) { return fail(res, 409, 'Já existe uma conta com esse nome.'); }
+      if (body.password) {
+        if (String(body.password).length < 4) return fail(res, 400, 'A senha precisa ter pelo menos 4 caracteres.');
+        const pw = newPassword(body.password);
+        await sql`UPDATE users SET password_hash = ${pw.hash}, salt = ${pw.salt} WHERE id = ${Number(body.id)}`;
+      }
+      const me = await sessionUser(req);
+      return res.json(await bootstrap(me));
+    }
+    if (action === 'deleteProfessional') {
+      if (Number(body.id) === user.id) return fail(res, 400, 'Use excluir minha conta para remover o seu próprio acesso.');
+      await sql`DELETE FROM users WHERE id = ${Number(body.id)}`;
+      return res.json(await bootstrap(user));
+    }
+    if (action === 'addService') {
+      if (!String(body.name || '').trim()) return fail(res, 400, 'Informe o nome do serviço.');
+      const max = await sql`SELECT COALESCE(MAX(sort), 0) + 1 AS next FROM services`;
+      await sql`INSERT INTO services (category, name, price, sort) VALUES (${String(body.category || 'Outros').trim() || 'Outros'}, ${String(body.name).trim()}, ${Number(body.price) || 0}, ${max[0].next})`;
+      return res.json(await bootstrap(user));
+    }
+    if (action === 'updateService') {
+      if (!String(body.name || '').trim()) return fail(res, 400, 'Informe o nome do serviço.');
+      await sql`UPDATE services SET category = ${String(body.category || 'Outros').trim() || 'Outros'}, name = ${String(body.name).trim()}, price = ${Number(body.price) || 0} WHERE id = ${Number(body.id)}`;
+      return res.json(await bootstrap(user));
+    }
+    if (action === 'deleteService') {
+      await sql`DELETE FROM services WHERE id = ${Number(body.id)}`;
+      return res.json(await bootstrap(user));
+    }
+    if (action === 'changeOwnerCode') {
+      const code = String(body.ownerCode || '').trim();
+      if (code.length < 4) return fail(res, 400, 'O código da dona precisa ter pelo menos 4 caracteres.');
+      await sql`INSERT INTO settings (key, value) VALUES ('owner_code', ${code}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+      return res.json(await bootstrap(user));
+    }
+    if (action === 'deleteSelf') {
+      await sql`DELETE FROM users WHERE id = ${user.id}`;
+      res.setHeader('Set-Cookie', 'lumina_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+      return res.json({ user: null });
+    }
+    return fail(res, 400, 'Ação desconhecida.');
+  } catch (e) {
+    console.error(e);
+    return res.status(500).json({ error: 'Erro no servidor. Tente novamente em instantes.' });
+  }
+}
