@@ -88,7 +88,7 @@ function header(){
   if(msg)h+='<div class="msg '+(msgOk?'ok':'err')+'">'+esc(msg)+'</div>';
   return h;
 }
-function render(){document.getElementById('app').innerHTML=S.user?mainHtml():loginHtml();}
+const resetToken=new URLSearchParams(location.search).get('reset'); function render(){document.getElementById('app').innerHTML=resetToken?resetHtml():S.user?mainHtml():loginHtml();}
 function loginHtml(){
   let h=header();
   h+='<div class="card"><h1 style="margin-top:0">Bem-vinda ✨</h1><p class="mut">Cada profissional entra com o seu login, marca a <b>sua própria agenda</b> e vê <b>somente as suas comissões</b>. A dona vê tudo.</p>';
@@ -97,7 +97,7 @@ function loginHtml(){
     +'<button class="'+(authMode==='pro'?'on':'')+'" onclick="setAuth(\'pro\')">Sou profissional</button>'
     +'<button class="'+(authMode==='dona'?'on':'')+'" onclick="setAuth(\'dona\')">Sou a dona</button></div>';
   h+='<label for="authName">Seu nome</label><input id="authName" autocomplete="name" placeholder="Ex.: Maria">';
-  if(authMode==='pro'){
+  if(authMode!=='login')h+='<label for="authEmail">Seu e-mail (para recuperar a senha)</label><input id="authEmail" type="email" autocomplete="email" placeholder="Ex.: voce@email.com">'; if(authMode==='pro'){
     h+='<label for="authRole">Sua função</label><select id="authRole"><option value="manicure">Manicure (comissão 60%)</option><option value="cabeleireira">Cabeleireira (comissão 50%)</option><option value="depiladora">Depiladora (comissão 50%)</option><option value="podóloga">Podóloga (comissão 50%)</option></select>';
     h+='<p class="small">A comissão começa no padrão da função e a dona pode ajustar depois.</p>';
   }
@@ -106,7 +106,7 @@ function loginHtml(){
     h+='<p class="small">Só quem tem o código cria a conta da dona/recepção, que vê o caixa inteiro e a agenda de todas.</p>';
   }
   h+='<label for="authPass">Senha</label><div class="pw"><input id="authPass" type="password" autocomplete="current-password" placeholder="Sua senha"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'authPass\',this)">👁️</button></div>';
-  const label=authMode==='login'?'Entrar':(authMode==='pro'?'Criar meu cadastro':'Criar conta da dona');
+  if(authMode==='login')h+='<div style="height:12px"></div><button class="ghost" onclick="forgotPass()">Esqueci minha senha</button><div id="forgotBox"></div>'; const label=authMode==='login'?'Entrar':(authMode==='pro'?'Criar meu cadastro':'Criar conta da dona');
   h+='<div style="height:16px"></div><button class="primary" '+(busy?'disabled':'')+' onclick="submitAuth()">'+(busy?'Aguarde...':label)+'</button></div>';
   if(installPrompt)h+='<button class="ghost" onclick="installApp()">📲 Instalar na tela inicial</button>';
   else h+='<p class="small" style="text-align:center">Para instalar: menu do navegador → “Adicionar à tela inicial”.</p>';
@@ -118,8 +118,8 @@ async function submitAuth(){
   const password=document.getElementById('authPass').value;
   try{
     if(authMode==='login')await api('login',{name,password});
-    else if(authMode==='pro')await api('register',{name,password,role:document.getElementById('authRole').value});
-    else await api('register',{name,password,isOwner:true,ownerCode:document.getElementById('authCode').value});
+    else if(authMode==='pro')await api('register',{name,password,email:document.getElementById('authEmail').value,role:document.getElementById('authRole').value});
+    else await api('register',{name,password,email:document.getElementById('authEmail').value,isOwner:true,ownerCode:document.getElementById('authCode').value});
     tab='inicio';render();
   }catch(e){}
 }
@@ -221,7 +221,7 @@ function ajustesHtml(){
   }else{
     h+='<h2>Profissionais</h2>';
     S.professionals.forEach(p=>{
-      h+='<div class="card"><label>Nome</label><input id="proName'+p.id+'" value="'+esc(p.name)+'">';
+      h+='<div class="card"><label>Nome</label><input id="proName'+p.id+'" value="'+esc(p.name)+'">'; h+='<label>E-mail (para recuperar a senha)</label><input id="proEmail'+p.id+'" type="email" value="'+esc(p.email||'')+'" placeholder="Ex.: voce@email.com">';
       if(p.isOwner)h+='<p class="mut">Dona / recepção — vê tudo.</p>';
       else{
         h+='<label>Função</label><select id="proRole'+p.id+'">'+roleOptions(p.role)+'</select>';
@@ -233,7 +233,7 @@ function ajustesHtml(){
       h+='</div></div>';
     });
     h+='<div class="card"><h3>Cadastrar profissional manualmente</h3>';
-    h+='<label>Nome</label><input id="newProName" placeholder="Nome da profissional">';
+    h+='<label>Nome</label><input id="newProName" placeholder="Nome da profissional">'; h+='<label>E-mail (para recuperar a senha)</label><input id="newProEmail" type="email" placeholder="Ex.: voce@email.com">';
     h+='<label>Função</label><select id="newProRole">'+roleOptions('manicure')+'</select>';
     h+='<label>Comissão (%) — vazio usa o padrão da função</label><input id="newProComm" type="number" min="0" max="100" placeholder="Ex.: 60">';
     h+='<label>Senha temporária para ela entrar</label><div class="pw"><input id="newProPass" type="password" placeholder="Ex.: lumina123"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'newProPass\',this)">👁️</button></div>';
@@ -248,7 +248,7 @@ function ajustesHtml(){
     h+='</div><div class="card"><h3>Adicionar serviço</h3><label>Categoria</label><input id="newSvcCat" placeholder="Ex.: Cabelo"><label>Serviço</label><input id="newSvcName" placeholder="Nome do serviço"><label>Preço (R$)</label><input id="newSvcPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"><div style="height:12px"></div><button class="primary" onclick="addSvc()">Adicionar serviço</button></div>';
     h+='<h2>Código da dona</h2><div class="card"><p class="mut">Quem tiver este código pode criar conta de dona/recepção. Troque quando quiser.</p><label>Código atual</label><div class="pw"><input id="ownerCodeInput" type="password" value="'+esc(S.ownerCode||'')+'"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'ownerCodeInput\',this)">👁️</button></div><div style="height:12px"></div><button class="primary" onclick="saveOwnerCode()">Salvar código da dona</button></div>';
   }
-  h+='<h2>Minha senha</h2><div class="card"><label>Nova senha</label><div class="pw"><input id="myNewPass" type="password" placeholder="Nova senha"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'myNewPass\',this)">👁️</button></div><div style="height:12px"></div><button onclick="changeMyPass()">Trocar minha senha</button></div>';
+  h+='<h2>Meu e-mail</h2><div class="card"><p class="mut">Use para recuperar sua senha se esquecer.</p><label>Seu e-mail</label><input id="myEmail" type="email" autocomplete="email" value="'+esc(u.email||'')+'" placeholder="Ex.: voce@email.com"><div style="height:12px"></div><button class="primary" onclick="saveMyEmail()">Salvar e-mail</button></div>'; h+='<h2>Minha senha</h2><div class="card"><label>Nova senha</label><div class="pw"><input id="myNewPass" type="password" placeholder="Nova senha"><button type="button" class="eye" aria-label="Mostrar senha" title="Mostrar senha" onclick="togglePw(\'myNewPass\',this)">👁️</button></div><div style="height:12px"></div><button onclick="changeMyPass()">Trocar minha senha</button></div>';
   if(installPrompt)h+='<button class="ghost" onclick="installApp()">📲 Instalar na tela inicial</button>';
   if(u.isOwner)h+='<h2>Zona de perigo</h2><div class="card"><p class="mut">Excluir a sua conta de dona apaga o seu acesso (e os atendimentos registrados no seu nome).</p><button class="danger" onclick="delSelf()">Excluir minha conta</button></div>';
   return h;
@@ -308,13 +308,13 @@ async function delAppt(id){
   try{await api('deleteAppointment',{id});note(ag?'Agendamento cancelado.':'Atendimento excluído.');}catch(e){}});
 }
 async function savePro(id,isOwner){
-  const data={id,isOwner,name:document.getElementById('proName'+id).value,password:document.getElementById('proPass'+id).value};
+  const data={id,isOwner,name:document.getElementById('proName'+id).value,email:document.getElementById('proEmail'+id).value,password:document.getElementById('proPass'+id).value};
   if(!isOwner){data.role=document.getElementById('proRole'+id).value;data.commission=document.getElementById('proComm'+id).value;}
   try{await api('updateProfessional',data);note('Profissional salva ✅');}catch(e){}
 }
 function delPro(id,name){askConfirm('Remover '+name+'? Os atendimentos dela também serão apagados.',async()=>{try{await api('deleteProfessional',{id});note('Profissional removida.');}catch(e){}});}
 async function addPro(){
-  try{await api('addProfessional',{name:document.getElementById('newProName').value,role:document.getElementById('newProRole').value,commission:document.getElementById('newProComm').value,password:document.getElementById('newProPass').value});note('Profissional cadastrada ✅');}catch(e){}
+  try{await api('addProfessional',{name:document.getElementById('newProName').value,email:document.getElementById('newProEmail').value,role:document.getElementById('newProRole').value,commission:document.getElementById('newProComm').value,password:document.getElementById('newProPass').value});note('Profissional cadastrada ✅');}catch(e){}
 }
 async function saveSvc(id,category){
   try{await api('updateService',{id,category,name:document.getElementById('svcName'+id).value,price:document.getElementById('svcPrice'+id).value});note('Serviço salvo ✅');}catch(e){}
@@ -333,7 +333,7 @@ async function delSelf(){
   askConfirm('Excluir a sua conta de dona? Você sairá do aplicativo.',async()=>{
   try{await api('deleteSelf');tab='inicio';authMode='login';render();}catch(e){}});
 }
-function askConfirm(text,fn){confirmState={text,fn};render();}function cancelConfirm(){confirmState=null;render();}async function doConfirm(){const c=confirmState;confirmState=null;render();if(c&&c.fn)await c.fn();}function confirmHtml(){return '<div class="modal"><div class="box"><h1 style="margin-top:0">Tem certeza?</h1><p class="mut">'+esc(confirmState.text)+'</p><button class="primary" onclick="doConfirm()">Sim, confirmar</button><div style="height:10px"></div><button class="ghost" onclick="cancelConfirm()">Não, voltar</button></div></div>';}function togglePw(id,btn){const i=document.getElementById(id);if(!i)return;const show=i.type==='password';i.type=show?'text':'password';btn.textContent=show?'🙈':'👁️';btn.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');btn.title=show?'Ocultar senha':'Mostrar senha';i.focus();}api('bootstrap').catch(()=>{});
+function forgotPass(){document.getElementById('forgotBox').innerHTML='<div class="card"><label for="forgotEmail">Seu e-mail cadastrado</label><input id="forgotEmail" type="email" autocomplete="email" placeholder="Ex.: voce@email.com"><div style="height:12px"></div><button class="primary" id="forgotBtn" onclick="sendForgot()">Enviar link de recuperação</button><p class="mut" id="forgotMsg"></p></div>';} async function sendForgot(){const email=document.getElementById('forgotEmail').value;const btn=document.getElementById('forgotBtn');btn.disabled=true;btn.textContent='Enviando…';try{const r=await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'requestPasswordReset',email})});const j=await r.json().catch(()=>({}));document.getElementById('forgotMsg').textContent=j.message||'Se esse e-mail estiver cadastrado, você receberá um link para criar uma senha nova. Confira também o spam.';}catch(e){document.getElementById('forgotMsg').textContent='Se esse e-mail estiver cadastrado, você receberá um link para criar uma senha nova. Confira também o spam.';}btn.disabled=false;btn.textContent='Enviar link de recuperação';} function resetHtml(){let h='<header><div class="logo">LUMINA</div><div class="sub">Agenda &amp; Caixa</div></header><div class="card"><h1>Criar senha nova</h1><p class="mut">Escolha uma senha nova para sua conta. O link vale por 1 hora e só pode ser usado uma vez.</p>';h+='<label for="resetPass">Senha nova</label><div class="pw"><input id="resetPass" type="password" autocomplete="new-password" placeholder="Pelo menos 4 caracteres"><button type="button" class="eye" aria-label="Mostrar senha" onclick="togglePw(\'resetPass\',this)">'+ICON.eye+'</button></div>';h+='<div style="height:16px"></div><button class="primary" id="resetBtn" onclick="submitReset()">Salvar senha nova</button><p class="mut" id="resetMsg"></p></div>';return h;} async function submitReset(){const password=document.getElementById('resetPass').value;const msg=document.getElementById('resetMsg');if(password.length<4){msg.textContent='A senha precisa ter pelo menos 4 caracteres.';return;}const btn=document.getElementById('resetBtn');btn.disabled=true;btn.textContent='Salvando…';try{const r=await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'resetPassword',token:resetToken,password})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Não foi possível trocar a senha.');msg.textContent='Senha trocada! Redirecionando para entrar…';setTimeout(()=>{location.href='/';},1200);}catch(e){msg.textContent=e.message;btn.disabled=false;btn.textContent='Salvar senha nova';}} async function saveMyEmail(){try{await api('updateMyEmail',{email:document.getElementById('myEmail').value});toast('E-mail salvo!');render();}catch(e){toast(e.message);}} function askConfirm(text,fn){confirmState={text,fn};render();}function cancelConfirm(){confirmState=null;render();}async function doConfirm(){const c=confirmState;confirmState=null;render();if(c&&c.fn)await c.fn();}function confirmHtml(){return '<div class="modal"><div class="box"><h1 style="margin-top:0">Tem certeza?</h1><p class="mut">'+esc(confirmState.text)+'</p><button class="primary" onclick="doConfirm()">Sim, confirmar</button><div style="height:10px"></div><button class="ghost" onclick="cancelConfirm()">Não, voltar</button></div></div>';}function togglePw(id,btn){const i=document.getElementById(id);if(!i)return;const show=i.type==='password';i.type=show?'text':'password';btn.textContent=show?'🙈':'👁️';btn.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');btn.title=show?'Ocultar senha':'Mostrar senha';i.focus();}api('bootstrap').catch(()=>{});
 </script>
 <script src="/pdf.js?v=4"></script></body>
 </html>
