@@ -257,7 +257,7 @@ function openQuick(){formMode='quick';editing=null;showForm=true;msg='';render()
 function openAgenda(){formMode='agenda';editing=null;showForm=true;msg='';render();}
 function editAppt(id){editing=S.appointments.find(a=>a.id===id)||null;if(!editing)return;formMode='edit';showForm=true;msg='';render();}
 function closeForm(){showForm=false;editing=null;render();}
-function formHtml(){
+function normTxt(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}function svcMatchesRole(s,role){const map={manicure:['unhas','manicure'],cabeleireira:['cabelo'],depiladora:['depilacao','depiladora'],podologa:['podologia','podologa']};const keys=map[role];if(!keys)return true;const c=normTxt(s.category),n=normTxt(s.name);return keys.some(k=>c.includes(k)||n.includes(k));}function svcOptions(role,currentId){let lastCat='',opts='';S.services.filter(s=>String(s.id)===String(currentId)||svcMatchesRole(s,role)).forEach(s=>{if(s.category!==lastCat){if(lastCat)opts+='</optgroup>';opts+='<optgroup label="'+esc(s.category)+'">';lastCat=s.category;}opts+='<option value="'+s.id+'" data-price="'+s.price+'"'+(String(s.id)===String(currentId)?' selected':'')+'>'+esc(s.name)+(s.price?' — '+money(s.price):'')+'</option>';});if(lastCat)opts+='</optgroup>';return opts||'<option value="" data-price="0">Nenhum serviço desta função — peça à dona para categorizar nos Ajustes</option>';}function refreshSvcOptions(){const pro=document.getElementById('qPro');const p=S.professionals.find(x=>String(x.id)===String(pro?pro.value:''));const sel=document.getElementById('qSvc');if(!sel)return;sel.innerHTML=svcOptions(p?p.role:S.user.role,editing?editing.serviceId:null);const o=sel.options[sel.selectedIndex];const price=document.getElementById('qPrice');if(price&&o&&!editing)price.value=o.dataset.price||'';}function formHtml(){
   const u=S.user,e=editing;
   const pros=S.professionals.filter(p=>!p.isOwner);
   const title=formMode==='quick'?'⚡ Atendimento rápido':(formMode==='edit'?'✏️ Editar agendamento':'📅 Novo agendamento');
@@ -265,7 +265,7 @@ function formHtml(){
   if(formMode==='agenda')h+='<p class="mut">Agendamento futuro: só entra no caixa quando você marcar como realizado.</p>';
   if(u.isOwner){
     if(!pros.length)h+='<p class="mut">Ainda não há profissional cadastrada. Peça para ela se cadastrar em “Sou profissional” ou cadastre nos Ajustes.</p>';
-    h+='<label for="qPro">Profissional</label><select id="qPro">'+pros.map(p=>'<option value="'+p.id+'"'+(e&&e.professionalId===p.id?' selected':'')+'>'+esc(p.name)+' ('+esc(roleLabel(p.role))+' · '+p.commission+'%)</option>').join('')+'</select>';
+    h+='<label for="qPro">Profissional</label><select id="qPro" onchange="refreshSvcOptions()">'+pros.map(p=>'<option value="'+p.id+'"'+(e&&e.professionalId===p.id?' selected':'')+'>'+esc(p.name)+' ('+esc(roleLabel(p.role))+' · '+p.commission+'%)</option>').join('')+'</select>';
   }else{
     h+='<p><span class="chip">'+esc(u.name)+' · sua comissão '+u.commission+'%</span></p>';
   }
@@ -275,7 +275,7 @@ function formHtml(){
     opts+='<option value="'+s.id+'" data-price="'+s.price+'"'+(e&&e.serviceId===s.id?' selected':'')+'>'+esc(s.name)+(s.price?' — '+money(s.price):'')+'</option>';
   });
   if(lastCat)opts+='</optgroup>';
-  const first=S.services[0];
+  const selProId=e?e.professionalId:(pros[0]?pros[0].id:null);const role0=u.isOwner?((pros.find(p=>String(p.id)===String(selProId))||{}).role||'dona'):u.role;opts=svcOptions(role0,e?e.serviceId:null);const first=S.services.find(s=>svcMatchesRole(s,role0))||S.services[0];
   h+='<label for="qSvc">Serviço</label><select id="qSvc" onchange="qPrice.value=this.options[this.selectedIndex].dataset.price||\'\'">'+opts+'</select>';
   h+='<label for="qClient">Cliente</label><input id="qClient" placeholder="Nome da cliente" value="'+esc(e?e.clientName:'')+'">';
   h+='<div class="row"><div><label for="qDate">Data</label><input id="qDate" type="date" value="'+(e?e.date:selectedDate)+'"></div><div><label>Hora</label><div class="timepick"><input id="qHour" inputmode="numeric" pattern="[0-9]*" maxlength="2" aria-label="Hora" value="'+esc(e?e.time.split(':')[0].padStart(2,'0'):'09')+'"><span>:</span><input id="qMin" inputmode="numeric" pattern="[0-9]*" maxlength="2" aria-label="Minutos" value="'+esc(e?(e.time.split(':')[1]||'00'):'00')+'"></div></div></div>';
