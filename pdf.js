@@ -100,17 +100,17 @@
       tituloSecao('Atendimentos da quinzena');
       if (!lista.length) linhaTexto('Nenhum atendimento realizado nesta quinzena.', 11);
       else if (dono) {
-        var wd = [62, 100, 103, 100, 60, 90];
-        cabecalho(['Data', 'Profissional', 'Serviço', 'Cliente', 'Pgto', 'Valor'], wd);
+        var wd = [58, 92, 92, 128, 55, 90];
+        cabecalho(['Data', 'Profissional', 'Serviço', 'Cliente / telefone', 'Pgto', 'Valor'], wd);
         lista.forEach(function (a) {
           var p = S.professionals.find(function (x) { return x.id === a.professionalId; });
-          colunas([fmtDate(a.date).slice(0, 5) + ' ' + a.time, p ? p.name : '-', (S.services.find(function (x) { return x.id === a.serviceId; }) || {}).name || '-', a.clientName || '-', a.payment || '-', money(a.price)], wd);
+          colunas([fmtDate(a.date).slice(0, 5) + ' ' + a.time, p ? p.name : '-', (S.services.find(function (x) { return x.id === a.serviceId; }) || {}).name || '-', clienteTel(a), a.payment || '-', money(a.price)], wd);
         });
       } else {
-        var wp = [70, 145, 140, 65, 95];
-        cabecalho(['Data', 'Serviço', 'Cliente', 'Pgto', 'Valor'], wp);
+        var wp = [65, 130, 165, 60, 95];
+        cabecalho(['Data', 'Serviço', 'Cliente / telefone', 'Pgto', 'Valor'], wp);
         lista.forEach(function (a) {
-          colunas([fmtDate(a.date).slice(0, 5) + ' ' + a.time, (S.services.find(function (x) { return x.id === a.serviceId; }) || {}).name || '-', a.clientName || '-', a.payment || '-', money(a.price)], wp);
+          colunas([fmtDate(a.date).slice(0, 5) + ' ' + a.time, (S.services.find(function (x) { return x.id === a.serviceId; }) || {}).name || '-', clienteTel(a), a.payment || '-', money(a.price)], wp);
         });
       }
       y -= 10;
