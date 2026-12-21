@@ -58,7 +58,7 @@
     var bytes = new Uint8Array(pdf.length);
     for (var k = 0; k < pdf.length; k++) bytes[k] = pdf.charCodeAt(k) & 255;
     var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-    var a = document.createElement('a'); a.href = url; a.download = nomeArquivo;
+    var a = document.createElement('a'); a.href = url; if (location.search.indexOf('pdfpreview') >= 0) { a.target = '_blank'; } else { a.download = nomeArquivo; }
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
