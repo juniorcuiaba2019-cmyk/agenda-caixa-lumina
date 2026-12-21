@@ -219,8 +219,7 @@ function ajustesHtml(){
     h+='<h2>Equipe</h2>';
     S.professionals.forEach(p=>{
       h+='<div class="card"><label>Nome</label><input id="proName'+p.id+'" value="'+esc(p.name)+'">'; h+='<label>E-mail (opcional, para recuperar a senha)</label><input id="proEmail'+p.id+'" type="email" value="'+esc(p.email||'')+'" placeholder="Ex.: voce@email.com">';
-      if(p.isOwner)h+='<p class="mut">Dona / recepção — vê tudo.</p>';else if(p.mustChangePassword)h+='<p class="mut">🔐 Senha temporária pendente: ela ainda vai criar a própria senha no primeiro acesso.</p>';
-      else{
+      if(p.isOwner)h+='<p class="mut">Dona / recepção — vê tudo.</p>';if(!p.isOwner&&p.mustChangePassword)h+='<p class="mut">🔐 Senha temporária pendente: ela ainda vai criar a própria senha no primeiro acesso.</p>';if(!p.isOwner){
         h+='<label>Função</label><select id="proRole'+p.id+'">'+roleOptions(p.role)+'</select>';
         h+='<label>Comissão (%)</label><input id="proComm'+p.id+'" type="number" min="0" max="100" step="1" value="'+p.commission+'">';
       }
