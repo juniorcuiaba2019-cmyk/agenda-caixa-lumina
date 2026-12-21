@@ -132,7 +132,7 @@ function commTotal(list){return list.reduce((s,a)=>s+a.price*a.commissionPct/100
 function apptHtml(a){
   const comm=a.price*a.commissionPct/100;
   const ag=a.status==='agendado';
-  let sub=[a.clientName?('Cliente: '+esc(a.clientName)):'',S.user.isOwner?esc(a.professionalName):'',ag?'':esc(a.payment),fmtDate(a.date)].filter(Boolean).join(' · ');
+  let sub=[a.clientName?('Cliente: '+esc(a.clientName)+phoneHtml(a)):phoneHtml(a).replace(/^ · /,''),S.user.isOwner?esc(a.professionalName):'',ag?'':esc(a.payment),fmtDate(a.date)].filter(Boolean).join(' · ');
   return '<div class="appt"><div><b>'+(a.time?esc(a.time)+' · ':'')+esc(a.serviceName)+'</b> <span class="badge '+(ag?'ag':'ok')+'">'+(ag?'📅 Agendado':'✅ Realizado')+'</span><div class="small">'+sub+'</div>'
     +(ag?'':'<div class="small">Comissão ('+a.commissionPct+'%): '+money(comm)+'</div>')+'</div>'
     +'<div class="val"><b>'+(a.price?money(a.price):'')+'</b><br>'
@@ -277,7 +277,7 @@ function normTxt(s){return String(s||'').toLowerCase().normalize('NFD').replace(
   if(lastCat)opts+='</optgroup>';
   const selProId=e?e.professionalId:(pros[0]?pros[0].id:null);const role0=u.isOwner?((pros.find(p=>String(p.id)===String(selProId))||{}).role||'dona'):u.role;opts=svcOptions(role0,e?e.serviceId:null);const first=S.services.find(s=>svcMatchesRole(s,role0))||S.services[0];
   h+='<label for="qSvc">Serviço</label><select id="qSvc" onchange="qPrice.value=this.options[this.selectedIndex].dataset.price||\'\'">'+opts+'</select>';
-  h+='<label for="qClient">Cliente</label><input id="qClient" placeholder="Nome da cliente" value="'+esc(e?e.clientName:'')+'">';
+  h+='<label for="qClient">Cliente</label><input id="qClient" placeholder="Nome da cliente" value="'+esc(e?e.clientName:'')+'">';h+='<label for="qPhone">Telefone da cliente (WhatsApp)</label><input id="qPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ex.: (65) 99999-9999" oninput="maskPhone(this)" value="'+esc(e?fmtPhone(e.clientPhone||''):'')+'">';
   h+='<div class="row"><div><label for="qDate">Data</label><input id="qDate" type="date" value="'+(e?e.date:selectedDate)+'"></div><div><label>Hora</label><div class="timepick"><input id="qHour" inputmode="numeric" pattern="[0-9]*" maxlength="2" aria-label="Hora" value="'+esc(e?e.time.split(':')[0].padStart(2,'0'):'09')+'"><span>:</span><input id="qMin" inputmode="numeric" pattern="[0-9]*" maxlength="2" aria-label="Minutos" value="'+esc(e?(e.time.split(':')[1]||'00'):'00')+'"></div></div></div>';
   if(formMode!=='quick'){
     const st=e?e.status:'agendado';
@@ -291,7 +291,7 @@ function normTxt(s){return String(s||'').toLowerCase().normalize('NFD').replace(
   return h;
 }
 async function saveAppt(){
-  const data={serviceId:document.getElementById('qSvc').value,clientName:document.getElementById('qClient').value,date:document.getElementById('qDate').value,time:(document.getElementById('qHour').value.padStart(2,'0')+':'+document.getElementById('qMin').value.padStart(2,'0')),price:document.getElementById('qPrice').value,payment:document.getElementById('qPay').value,status:formMode==='quick'?'realizado':document.getElementById('qStatus').value};
+  const data={serviceId:document.getElementById('qSvc').value,clientName:document.getElementById('qClient').value,clientPhone:document.getElementById('qPhone').value,date:document.getElementById('qDate').value,time:(document.getElementById('qHour').value.padStart(2,'0')+':'+document.getElementById('qMin').value.padStart(2,'0')),price:document.getElementById('qPrice').value,payment:document.getElementById('qPay').value,status:formMode==='quick'?'realizado':document.getElementById('qStatus').value};
   if(S.user.isOwner){const sel=document.getElementById('qPro');data.professionalId=sel?sel.value:'';}
   const mode=formMode;
   try{
