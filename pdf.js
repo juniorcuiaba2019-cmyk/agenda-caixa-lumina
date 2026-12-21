@@ -65,15 +65,15 @@
   function slug(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   window.baixarPdfQuinzena = function () {
     try {
-      var r = quinzenaRange(S.selectedDate), dono = S.user.role === 'dono';
+      var r = quinzenaRange(selectedDate), dono = S.user.isOwner;
       var lista = S.appointments.filter(function (a) {
-        return a.date >= r.start && a.date <= r.end && a.status === 'concluido' && (dono || a.professionalId === S.user.id);
+        return a.date >= r.start && a.date <= r.end && a.status === 'realizado' && (dono || a.professionalId === S.user.id);
       }).sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
-      var total = lista.reduce(function (s, a) { return s + Number(a.value || 0); }, 0);
-      var comissoesTotal = lista.reduce(function (s, a) { return s + Number(a.value || 0) * Number(a.commissionPct || 0) / 100; }, 0);
+      var total = lista.reduce(function (s, a) { return s + Number(a.price || 0); }, 0);
+      var comissoesTotal = lista.reduce(function (s, a) { return s + Number(a.price || 0) * Number(a.commissionPct || 0) / 100; }, 0);
       pages = [];
       curTitle = dono ? 'Fechamento da quinzena - Lumina' : 'Meu fechamento - Lumina';
-      curSub = 'Período: ' + quinzenaLabel(S.selectedDate) + ' (' + fmtDateShort(r.start) + ' a ' + fmtDateShort(r.end) + ')';
+      curSub = 'Período: ' + quinzenaLabel(selectedDate) + ' (' + fmtDate(r.start) + ' a ' + fmtDate(r.end) + ')';
       novaPagina();
       if (!dono) linhaTexto('Profissional: ' + S.user.name, 12, true);
       linhaTexto((dono ? 'Total do caixa: ' : 'Quanto fez: ') + money(total), 13, true);
@@ -83,34 +83,34 @@
       } else {
         linhaTexto('Sua comissão (' + S.user.commission + '%): ' + money(comissoesTotal), 12, true);
       }
-      linhaTexto('Atendimentos concluídos: ' + lista.length, 11);
+      linhaTexto('Atendimentos realizados: ' + lista.length, 11);
       if (dono) {
         tituloSecao('Por profissional');
         var w = [230, 110, 60, 115];
         cabecalho(['Profissional', 'Quanto fez', '%', 'Quanto recebe'], w);
-        var pros = S.users.filter(function (u) { return u.role === 'profissional'; });
+        var pros = S.professionals.filter(function (p) { return !p.isOwner; });
         if (!pros.length) linhaTexto('Nenhuma profissional cadastrada.', 11);
         pros.forEach(function (p) {
           var l = lista.filter(function (a) { return a.professionalId === p.id; });
-          var fez = l.reduce(function (s, a) { return s + Number(a.value || 0); }, 0);
-          var rec = l.reduce(function (s, a) { return s + Number(a.value || 0) * Number(a.commissionPct || 0) / 100; }, 0);
+          var fez = l.reduce(function (s, a) { return s + Number(a.price || 0); }, 0);
+          var rec = l.reduce(function (s, a) { return s + Number(a.price || 0) * Number(a.commissionPct || 0) / 100; }, 0);
           colunas([p.name, money(fez), p.commission + '%', money(rec)], w);
         });
       }
       tituloSecao('Atendimentos da quinzena');
-      if (!lista.length) linhaTexto('Nenhum atendimento concluído nesta quinzena.', 11);
+      if (!lista.length) linhaTexto('Nenhum atendimento realizado nesta quinzena.', 11);
       else if (dono) {
         var wd = [62, 100, 103, 100, 60, 90];
         cabecalho(['Data', 'Profissional', 'Serviço', 'Cliente', 'Pgto', 'Valor'], wd);
         lista.forEach(function (a) {
-          var p = userById(a.professionalId);
-          colunas([fmtDateShort(a.date), p ? p.name : '-', serviceName(a), a.clientName || '-', a.payment || '-', money(a.value)], wd);
+          var p = S.professionals.find(function (x) { return x.id === a.professionalId; });
+          colunas([fmtDate(a.date).slice(0, 5) + ' ' + a.time, p ? p.name : '-', (S.services.find(function (x) { return x.id === a.serviceId; }) || {}).name || '-', a.clientName || '-', a.payment || '-', money(a.price)], wd);
         });
       } else {
         var wp = [70, 145, 140, 65, 95];
         cabecalho(['Data', 'Serviço', 'Cliente', 'Pgto', 'Valor'], wp);
         lista.forEach(function (a) {
-          colunas([fmtDateShort(a.date), serviceName(a), a.clientName || '-', a.payment || '-', money(a.value)], wp);
+          colunas([fmtDate(a.date).slice(0, 5) + ' ' + a.time, (S.services.find(function (x) { return x.id === a.serviceId; }) || {}).name || '-', a.clientName || '-', a.payment || '-', money(a.price)], wp);
         });
       }
       y -= 10;
@@ -118,7 +118,7 @@
       linhaTexto('para manter o histórico da quinzena.', 9);
       var nome = (dono ? 'fechamento-lumina-' : 'meu-fechamento-' + slug(S.user.name) + '-') + r.start + '-a-' + r.end + '.pdf';
       gerarPdf(nome);
-      if (window.toast) toast('PDF gerado: ' + nome);
+      if (window.note) note('PDF gerado: ' + nome);
     } catch (e) { alert('Não foi possível gerar o PDF. Tente de novo.'); }
   };
 })();
