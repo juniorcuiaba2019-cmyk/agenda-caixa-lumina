@@ -2,7 +2,7 @@
 // A navegacao sempre busca o HTML mais novo na rede (sem cache), para o app
 // instalado no celular pegar a versao nova ao reabrir. O cache so e usado
 // como reserva quando estiver sem internet. A API nunca e cacheada.
-const CACHE = 'lumina-2026-12-25-2';
+const CACHE = 'lumina-2026-12-25-3';
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) { return cache.add(new Request('/', { cache: 'no-store' })); }).catch(function () {}).then(function () { return self.skipWaiting(); }));
 });
