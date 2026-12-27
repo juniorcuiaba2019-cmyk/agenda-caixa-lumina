@@ -22,11 +22,11 @@ function totals(kind){const[a,b]=periodRange(kind);
  const entradas=sales.reduce((s,x)=>s+n(x.amount),0)+packs.reduce((s,x)=>s+n(x.amount),0)+rec.reduce((s,x)=>s+n(x.amount),0);
  const saidas=pag.reduce((s,x)=>s+n(x.amount),0)+compras.reduce((s,x)=>s+n(x.amount),0)+fixed+fees;
  return{sales:sales.reduce((s,x)=>s+n(x.amount),0),packs:packs.reduce((s,x)=>s+n(x.amount),0),rec:rec.reduce((s,x)=>s+n(x.amount),0),pag:pag.reduce((s,x)=>s+n(x.amount),0),compras:compras.reduce((s,x)=>s+n(x.amount),0),fixed,fees,entradas,saidas,saldo:entradas-saidas};}
-const inp='width:100%;padding:10px;border:1px solid #e5c3d4;border-radius:10px;margin:4px 0;background:#fff';
-const btn='background:#c2185b;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0';
-const btn2='background:#fff;color:#c2185b;border:1px solid #c2185b;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0';
-const card='background:#fff;border:1px solid #f3d7e4;border-radius:16px;padding:16px;margin:14px 0';
-const row='display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #f7e3ee;padding:8px 0;flex-wrap:wrap';
+const inp='width:100%;padding:10px;border:1px solid #4a3a1f;border-radius:10px;margin:4px 0;background:#211a12;color:#f7ecd2;box-sizing:border-box';
+const btn='background:linear-gradient(135deg,#e6c87a,#c9a24b);color:#171310;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0';
+const btn2='background:#211a12;color:#e6c87a;border:1px solid #c9a24b;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0';
+const card='background:#171310;border:1px solid #4a3a1f;color:#f7ecd2;box-shadow:0 8px 24px rgba(0,0,0,.35);border-radius:16px;padding:16px;margin:14px 0';
+const row='display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #2a2118;padding:8px 0;flex-wrap:wrap';
 const methods=['Pix','Dinheiro','Cartão de crédito','Cartão de débito'];
 const mOpts=sel=>methods.map(m=>`<option ${m===sel?'selected':''}>${m}</option>`).join('');
 function reportHtml(kind){const t=totals(kind);const[a,b]=periodRange(kind);
@@ -35,7 +35,7 @@ function reportHtml(kind){const t=totals(kind);const[a,b]=periodRange(kind);
  <p>Contas pagas: <b>${brl(t.pag)}</b><br>Compras/fornecedores: <b>${brl(t.compras)}</b><br>Despesas fixas${kind==='mes'?'':' (metade da quinzena)'}: <b>${brl(t.fixed)}</b><br>Taxas de cartão/Pix: <b>${brl(t.fees)}</b><br>Total saídas: <b>${brl(t.saidas)}</b></p>
  <p style="font-size:18px">Saldo do fluxo de caixa: <b>${brl(t.saldo)}</b></p>`;}
 function render(){
- let p=document.getElementById('finPanel');if(!p){p=document.createElement('div');p.id='finPanel';p.style.cssText='position:fixed;inset:0;overflow:auto;background:#fff7fb;z-index:9999;padding:16px;font-family:system-ui';document.body.appendChild(p);}
+ let p=document.getElementById('finPanel');if(!p){p=document.createElement('div');p.id='finPanel';p.style.cssText='position:fixed;inset:0;overflow:auto;background:radial-gradient(1200px 600px at 50% -10%,#2a2118,#0d0b09);color:#f7ecd2;z-index:9999;padding:16px;font-family:system-ui';document.body.appendChild(p);}
  const low=D.stock.filter(s=>n(s.qty)<=n(s.min_qty));
  const stockCost=D.stock.reduce((s,x)=>s+n(x.qty)*n(x.cost),0),stockResale=D.stock.reduce((s,x)=>s+n(x.qty)*n(x.resale_price),0);
  const fixedTotal=D.fixed.filter(f=>f.active).reduce((s,f)=>s+n(f.amount),0);
