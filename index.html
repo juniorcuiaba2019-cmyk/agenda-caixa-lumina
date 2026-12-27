@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agenda e Caixa Lumina</title>
 <meta name="description" content="Agenda e caixa da Lumina com login individual para cada profissional.">
-<meta name="theme-color" content="#0a0a0a"><meta name="app-version" content="2026-12-27-4">
+<meta name="theme-color" content="#0a0a0a"><meta name="app-version" content="2026-12-27-5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lumina">
-<link rel="icon" href="/icon-192.png?v=2026-12-27-4">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2026-12-27-4"><link rel="manifest" href="/manifest.webmanifest?v=2026-12-27-4">
+<link rel="icon" href="/icon-192.png?v=2026-12-27-5">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2026-12-27-5"><link rel="manifest" href="/manifest.webmanifest?v=2026-12-27-5">
 <style>
 :root{--bg:#0a0a0a;--card:#171410;--card2:#211b12;--gold:#d4af37;--gold2:#f2d98c;--txt:#f5efe2;--mut:#b8ab90;--line:#3a2f1c;--red:#e06c5f;--green:#7fc97f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -58,8 +58,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 4px;
 .svc{display:grid;grid-template-columns:1fr 110px;gap:8px;margin:8px 0}.svc input{padding:12px;font-size:15px}
 .mini{width:auto;padding:11px 14px;font-size:14px} .pw{position:relative}.pw input{padding-right:60px}.pw button.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto;padding:10px 12px;background:transparent;border:none;font-size:20px;line-height:1}
 </style>
-<link rel="icon" href="/favicon.ico?v=2026-12-27-4" sizes="any">
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2026-12-27-4">
+<link rel="icon" href="/favicon.ico?v=2026-12-27-5" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2026-12-27-5">
 </head>
 <body>
 <div class="wrap" id="app"><header><p class="logo">LUMINA</p><p class="sub">Agenda e Caixa</p></header><p class="mut" style="text-align:center">Carregando...</p></div>
@@ -97,7 +97,7 @@ if(authMode==='dona'&&canSignup){h+='<p class="mut">Crie a conta da dona com e-m
 else{h+='<label>E-mail da dona ou nome da profissional</label><input id="authName" autocomplete="username" placeholder="seu e-mail ou seu nome"><label>Senha</label><div class="pw"><input id="authPass" type="password" autocomplete="current-password"><button type="button" class="eye" aria-label="Mostrar senha" onclick="togglePw(\'authPass\',this)">👁</button></div>';}
 if(msg)h+='<p class="err">'+esc(msg)+'</p>';
 h+='<button class="primary" '+(busy?'disabled':'')+' onclick="submitAuth()">'+(busy?'Aguarde...':(authMode==='dona'&&canSignup?'Fazer cadastro':'Entrar'))+'</button>';
-if(authMode==='login'){h+='<button class="ghost" onclick="forgotPass()">Esqueci minha senha</button><div id="forgotBox" style="display:none"><label>Seu e-mail cadastrado</label><input id="forgotEmail" type="email" autocomplete="email" placeholder="seu e-mail"><button class="ghost" onclick="sendForgot()">Enviar link para definir nova senha</button><p id="forgotMsg" class="mut"></p></div>';if(canSignup)h+='<button class="ghost" onclick="setAuth(\'dona\')">Fazer cadastro da dona</button>';}
+if(authMode==='login'){h+='<button class="ghost" onclick="forgotPass()">Esqueci minha senha</button><div id="forgotBox"><label>Seu e-mail cadastrado</label><input id="forgotEmail" type="email" autocomplete="email" placeholder="seu e-mail"><button class="ghost" onclick="sendForgot()">Enviar link para definir nova senha</button><p id="forgotMsg" class="mut"></p></div>';if(canSignup)h+='<button class="ghost" onclick="setAuth(\'dona\')">Fazer cadastro da dona</button>';}
 else h+='<button class="ghost" onclick="setAuth(\'login\')">Já tenho cadastro — entrar</button>';
 if(installPrompt)h+='<button class="ghost" onclick="installApp()">📲 Instalar na tela inicial</button>';
 return h+'</div>';}async function submitAuth(){const password=document.getElementById('authPass').value;try{busy=true;msg='';if(authMode==='dona'){const email=document.getElementById('authEmail').value.trim().toLowerCase();const pass2=document.getElementById('authPass2').value;if(!email)throw new Error('Informe o e-mail cadastrado da dona.');if(password.length<6)throw new Error('A senha precisa ter pelo menos 6 caracteres.');if(password!==pass2)throw new Error('As senhas não conferem.');await api('register',{name:'Dona',email:email,password:password,isOwner:true,role:'dona'});authMode='login';}else{const name=document.getElementById('authName').value.trim();if(!name)throw new Error('Informe seu e-mail ou nome.');await api('login',{name:name,email:name,password:password});}await refreshState();}catch(e){msg=e.message||'Não foi possível continuar. Tente de novo.';}finally{busy=false;render();}}async function installApp(){if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;render();}
@@ -312,6 +312,6 @@ function forgotPass(){document.getElementById('forgotBox').innerHTML='<div class
 <script src="/pdf.js?v=4"></script></body>
 </html>
 
-<meta name='app-version' content='2026-12-25-1'><script>document.querySelectorAll('link[rel=manifest]').forEach(l=>l.href='/manifest.webmanifest?v=2026-12-27-4');document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]').forEach(l=>l.href='/apple-touch-icon.png?v=2026-12-27-4');var m=document.querySelector('meta[name=app-version]');if(m)m.content='2026-12-25-1';if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')</script>
+<meta name='app-version' content='2026-12-25-1'><script>document.querySelectorAll('link[rel=manifest]').forEach(l=>l.href='/manifest.webmanifest?v=2026-12-27-5');document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]').forEach(l=>l.href='/apple-touch-icon.png?v=2026-12-27-5');var m=document.querySelector('meta[name=app-version]');if(m)m.content='2026-12-25-1';if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')</script>
 
-<script>(function(){var m=document.querySelector('meta[name="app-version"]');if(m)m.content='2026-12-27-4';document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href='/manifest.webmanifest?v=2026-12-27-4'});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href='/icon-192.png?v=2026-12-27-4'});document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href='/apple-touch-icon.png?v=2026-12-27-4'});})();</script>
+<script>(function(){var m=document.querySelector('meta[name="app-version"]');if(m)m.content='2026-12-27-5';document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href='/manifest.webmanifest?v=2026-12-27-5'});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href='/icon-192.png?v=2026-12-27-5'});document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href='/apple-touch-icon.png?v=2026-12-27-5'});})();</script>
