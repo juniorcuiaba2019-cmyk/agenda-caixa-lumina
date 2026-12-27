@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { neon } from '@neondatabase/serverless';import { createHash } from 'crypto';
 const sql = neon(process.env.DATABASE_URL);
 const num=(v,d=0)=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:d};
 const str=(v,m=200)=>String(v??'').trim().slice(0,m);
@@ -17,7 +17,7 @@ async function ensure(){
 }
 async function owner(req){
  const cookie=req.headers.cookie||'';const m=cookie.match(/lumina_session=([^;]+)/);if(!m)return null;
- const rows=await sql`SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=${decodeURIComponent(m[1])} AND s.expires_at>now()`;
+ const rows=await sql`SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=${createHash('sha256').update(decodeURIComponent(m[1])).digest('hex')} AND s.expires_at>now()`;
  const u=rows[0];return u&&u.is_owner?u:null;
 }
 async function data(){
