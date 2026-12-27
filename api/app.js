@@ -1,3 +1,4 @@
+const OWNER_EMAIL='contato.jpenergiaprojetos@gmail.com';
 import { neon } from '@neondatabase/serverless';
 import crypto from 'node:crypto';
 
@@ -86,7 +87,7 @@ async function bootstrap(user) {
     services: services.map(s => ({ id: s.id, category: s.category, name: s.name, price: Number(s.price) })),
     professionals: professionals.map(publicUser),
     appointments: appointments.map(a => ({ id: a.id, professionalId: a.professional_id, professionalName: a.professional_name, serviceId: a.service_id, serviceName: a.service_name, clientName: a.client_name, clientPhone: a.client_phone || '', date: a.date, time: a.time, price: Number(a.price), commissionPct: Number(a.commission_pct), payment: a.payment, status: a.status || 'realizado' })),
-    ownerCode: user.is_owner ? await ownerCode() : null
+    ownerCode: null
   };
 }
 function fail(res, status, message) { return res.status(status).json({ error: message }); }
@@ -101,20 +102,21 @@ function cleanEmail(v) { const e = String(v || '').trim().toLowerCase(); if (!e)
   return rows[0];
 }
 
+async function ownerResetMigration(){const done=await sql`SELECT value FROM settings WHERE key='owner_email_reset_20261227'`;if(done.length)return;const owners=await sql`SELECT id FROM users WHERE is_owner=true ORDER BY id LIMIT 1`;await sql`DELETE FROM settings WHERE key='owner_code'`;if(owners.length){const p=newPassword(crypto.randomBytes(32).toString('hex'));await sql`UPDATE users SET email=${OWNER_EMAIL},password_hash=${p.hash},salt=${p.salt},must_change_password=false WHERE id=${owners[0].id}`;await sql`DELETE FROM sessions WHERE user_id=${owners[0].id}`;await sql`DELETE FROM password_resets WHERE user_id=${owners[0].id}`;}await sql`INSERT INTO settings(key,value) VALUES('owner_signup_pending','1'),('owner_email_reset_20261227','1') ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`;}async function ownerSignupAvailable(){const pend=await sql`SELECT value FROM settings WHERE key='owner_signup_pending'`;const own=await sql`SELECT id FROM users WHERE is_owner=true LIMIT 1`;return pend.length>0||own.length===0;}
 export default async function handler(req, res) {
   try {
-    await ensureDb();
+    await ensureDb();await ownerResetMigration();
     let body = req.body || {};
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
     const action = body.action || 'bootstrap';
     const user = await sessionUser(req);
 
     if (action === 'bootstrap') {
-      if (!user) return res.json({ user: null });
+      if (!user) return res.json({ user: null, ownerSignupAvailable: await ownerSignupAvailable() });
       return res.json(await bootstrap(user));
     }
     if (action === 'register') {
-      const isOwner = !!body.isOwner; if (!isOwner) return fail(res, 403, 'O cadastro de profissional é feito pela dona do salão. Peça seu login para ela.');
+      const isOwner = !!body.isOwner;if(isOwner){const email=String(body.email||'').trim().toLowerCase();if(email!==OWNER_EMAIL)return fail(res,400,'Use o e-mail cadastrado da dona para fazer o cadastro.');if(!(await ownerSignupAvailable()))return fail(res,409,'O cadastro da dona já foi feito. Entre com e-mail e senha.');const p=newPassword(password);const owners=await sql`SELECT * FROM users WHERE is_owner=true ORDER BY id LIMIT 1`;let user;if(owners.length){const rows=await sql`UPDATE users SET email=${OWNER_EMAIL},role='dona',password_hash=${p.hash},salt=${p.salt},must_change_password=false WHERE id=${owners[0].id} RETURNING *`;user=rows[0];}else{const rows=await sql`INSERT INTO users(name,name_key,role,is_owner,commission,password_hash,salt,email,must_change_password) VALUES('Dona','dona','dona',true,0,${p.hash},${p.salt},${OWNER_EMAIL},false) RETURNING *`;user=rows[0];}await sql`DELETE FROM settings WHERE key IN ('owner_signup_pending','owner_code')`;await sql`DELETE FROM password_resets WHERE user_id=${user.id}`;await sql`DELETE FROM sessions WHERE user_id=${user.id}`;const token=await createSession(user.id);res.setHeader('Set-Cookie',cookieHeader(token));return ok(res,{user:publicUser(user)});} if (!isOwner) return fail(res, 403, 'O cadastro de profissional é feito pela dona do salão. Peça seu login para ela.');
       if (isOwner) {
         const code = await ownerCode();
         if (!code || String(body.ownerCode || '').trim() !== code) return fail(res, 403, 'Código da dona incorreto.');
@@ -130,15 +132,7 @@ export default async function handler(req, res) {
       await startSession(res, created.id);
       return res.json(await bootstrap(created));
     }
-    if (action === 'requestPasswordReset') { const generic = 'Se esse e-mail estiver cadastrado, você receberá um link para criar uma senha nova. Confira também o spam.'; try { const email = cleanEmail(body.email); if (email) { const rows = await sql`SELECT * FROM users WHERE lower(email) = ${email} LIMIT 1`; if (rows[0]) { const token = crypto.randomBytes(32).toString('hex'); const tokenHash = crypto.createHash('sha256').update(token).digest('hex'); await sql`DELETE FROM password_resets WHERE user_id = ${rows[0].id}`; await sql`INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (${tokenHash}, ${rows[0].id}, now() + interval '1 hour')`; await sendResetEmail(email, rows[0].name, 'https://' + (req.headers.host || 'agenda-caixa-lumina.vercel.app') + '/?reset=' + token); } } } catch (e) { console.error('requestPasswordReset', e); } return res.json({ ok: true, message: generic }); } if (action === 'resetPassword') { if (!body.password || String(body.password).length < 4) return fail(res, 400, 'A senha precisa ter pelo menos 4 caracteres.'); const tokenHash = crypto.createHash('sha256').update(String(body.token || '')).digest('hex'); const rows = await sql`SELECT * FROM password_resets WHERE token_hash = ${tokenHash} AND used_at IS NULL AND expires_at > now()`; if (!rows[0]) return fail(res, 400, 'Este link é inválido ou já expirou. Peça um novo em Esqueci minha senha.'); const pw = newPassword(body.password); await sql`UPDATE users SET password_hash = ${pw.hash}, salt = ${pw.salt}, must_change_password = FALSE WHERE id = ${rows[0].user_id}`; await sql`UPDATE password_resets SET used_at = now() WHERE token_hash = ${tokenHash}`; await sql`DELETE FROM sessions WHERE user_id = ${rows[0].user_id}`; return res.json({ ok: true }); } if (action === 'login') {
-      const nameKey = String(body.name || '').trim().toLowerCase();
-      const rows = await sql`SELECT * FROM users WHERE name_key = ${nameKey}`;
-      if (!rows[0] || !checkPassword(body.password || '', rows[0])) return fail(res, 401, 'Nome ou senha incorretos.');
-      await startSession(res, rows[0].id);
-      return res.json(await bootstrap(rows[0]));
-    }
-    if (!user) return fail(res, 401, 'Faça login para continuar.'); if (user.must_change_password && action !== 'logout' && action !== 'changeMyPassword') return fail(res, 403, 'Crie sua senha para continuar.');
-    if (action === 'logout') {
+    if (action === 'requestPasswordReset') { const generic = 'Se esse e-mail estiver cadastrado, você receberá um link para criar uma senha nova. Confira também o spam.'; try { const email = cleanEmail(body.email); if (email) { const rows = await sql`SELECT * FROM users WHERE lower(email) = ${email} LIMIT 1`; if (rows[0]) { const token = crypto.randomBytes(32).toString('hex'); const tokenHash = crypto.createHash('sha256').update(token).digest('hex'); await sql`DELETE FROM password_resets WHERE user_id = ${rows[0].id}`; await sql`INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (${tokenHash}, ${rows[0].id}, now() + interval '1 hour')`; await sendResetEmail(email, rows[0].name, 'https://' + (req.headers.host || 'agenda-caixa-lumina.vercel.app') + '/?reset=' + token); } } } catch (e) { console.error('requestPasswordReset', e); } return res.json({ ok: true, message: generic }); } if (action === 'resetPassword') { if (!body.password || String(body.password).length < 4) return fail(res, 400, 'A senha precisa ter pelo menos 4 caracteres.'); const tokenHash = crypto.createHash('sha256').update(String(body.token || '')).digest('hex'); const rows = await sql`SELECT * FROM password_resets WHERE token_hash = ${tokenHash} AND used_at IS NULL AND expires_at > now()`; if (!rows[0]) return fail(res, 400, 'Este link é inválido ou já expirou. Peça um novo em Esqueci minha senha.'); const pw = newPassword(body.password); await sql`UPDATE users SET password_hash = ${pw.hash}, salt = ${pw.salt}, must_change_password = FALSE WHERE id = ${rows[0].user_id}`; await sql`UPDATE password_resets SET used_at = now() WHERE token_hash = ${tokenHash}`; await sql`DELETE FROM sessions WHERE user_id = ${rows[0].user_id}`;await sql`DELETE FROM settings WHERE key='owner_signup_pending' AND EXISTS(SELECT 1 FROM users WHERE id=${rows[0].user_id} AND is_owner=true)`; return res.json({ ok: true }); } if (action === 'login') {const identifier=String(body.email||body.name||'').trim();const password=String(body.password||'');let rows;if(identifier.includes('@')){rows=await sql`SELECT * FROM users WHERE lower(email)=${identifier.toLowerCase()} LIMIT 1`;}else{rows=await sql`SELECT * FROM users WHERE name_key=${norm(identifier)} LIMIT 1`;}const user=rows[0];if(!user||!checkPassword(password,user))return fail(res,401,'E-mail/nome ou senha incorretos.');if(user.is_owner&&identifier.toLowerCase()!==OWNER_EMAIL)return fail(res,401,'E-mail/nome ou senha incorretos.');const token=await createSession(user.id);res.setHeader('Set-Cookie',cookieHeader(token));return ok(res,{user:publicUser(user)});}if (action === 'logout') {
       const token = cookieValue(req, 'lumina_session');
       if (token) {
         const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
@@ -230,13 +224,7 @@ export default async function handler(req, res) {
       await sql`DELETE FROM services WHERE id = ${Number(body.id)}`;
       return res.json(await bootstrap(user));
     }
-    if (action === 'changeOwnerCode') {
-      const code = String(body.ownerCode || '').trim();
-      if (code.length < 4) return fail(res, 400, 'O código da dona precisa ter pelo menos 4 caracteres.');
-      await sql`INSERT INTO settings (key, value) VALUES ('owner_code', ${code}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-      return res.json(await bootstrap(user));
-    }
-    if (action === 'deleteSelf') {
+    if (action === 'changeOwnerCode') {return fail(res,410,'O código da dona foi removido. Use e-mail e senha.');}if (action === 'deleteSelf') {
       await sql`DELETE FROM users WHERE id = ${user.id}`;
       res.setHeader('Set-Cookie', 'lumina_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
       return res.json({ user: null });
