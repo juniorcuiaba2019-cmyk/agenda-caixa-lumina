@@ -11,7 +11,7 @@ const SEED_SERVICES = [
   ['Sobrancelhas & Cílios','Design de sobrancelhas'],['Sobrancelhas & Cílios','Alongamento de cílios'],['Sobrancelhas & Cílios','Micropigmentação'],
   ['Estética','Limpeza de pele'],['Estética','Massagem relaxante'],['Estética','Massagem modeladora'],['Estética','Depilação']
 ];
-const ROLES = ['manicure','cabeleireira','depiladora','podóloga'];
+const ROLES = ['manicure','pedicure','nail designer','cabeleireira','designer de sobrancelhas','lash designer','maquiadora','esteticista','depiladora','massoterapeuta','podóloga','outra'];
 
 function hashPassword(password, salt) {
   return crypto.scryptSync(String(password), salt, 64).toString('hex');
