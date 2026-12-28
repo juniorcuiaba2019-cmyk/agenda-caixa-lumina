@@ -15,9 +15,9 @@ export default async function handler(req,res){
   const svc=(await sql`SELECT * FROM services WHERE id=${Number(b.service_id)||0}`)[0];
   const prof=(await sql`SELECT * FROM users WHERE id=${Number(b.professional_id)||0}`)[0];
   if(!svc||!prof)return res.status(400).json({error:'Escolha serviço e profissional'});
-  const clash=await sql`SELECT id FROM appointments WHERE professional_id=${prof.id} AND date=${date} AND time=${time} AND status='agendado'`;
+  const clash=await sql`SELECT id FROM appointments WHERE professional_id=${prof.id} AND date=${date} AND time=${time} AND status IN ('agendado','pendente')`;
   if(clash.length)return res.status(409).json({error:'Horário já ocupado, escolha outro'});
-  await sql`INSERT INTO appointments(professional_id,service_id,service_name,client_name,client_phone,date,time,price,commission_pct,payment,status,created_by) VALUES(${prof.id},${svc.id},${svc.name},${name},${phone},${date},${time},${svc.price},${prof.commission_pct||0},'Pix','agendado',${prof.id})`;
+  await sql`INSERT INTO appointments(professional_id,service_id,service_name,client_name,client_phone,date,time,price,commission_pct,payment,status,created_by) VALUES(${prof.id},${svc.id},${svc.name},${name},${phone},${date},${time},${svc.price},${prof.commission_pct||0},'Pix','pendente',${prof.id})`;
   return res.json({ok:true});
  }catch(e){console.error(e);return res.status(500).json({error:'Erro ao agendar'});}
 }
