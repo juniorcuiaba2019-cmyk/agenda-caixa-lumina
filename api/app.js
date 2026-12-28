@@ -86,12 +86,12 @@ async function bootstrap(user) {
     user: publicUser(user),
     services: services.map(s => ({ id: s.id, category: s.category, name: s.name, price: Number(s.price) })),
     professionals: professionals.map(publicUser),
-    appointments: appointments.map(a => ({ id: a.id, professionalId: a.professional_id, professionalName: a.professional_name, serviceId: a.service_id, serviceName: a.service_name, clientName: a.client_name, clientPhone: a.client_phone || '', date: a.date, time: a.time, price: Number(a.price), commissionPct: Number(a.commission_pct), payment: a.payment, status: a.status || 'realizado' })),
+    appointments: appointments.filter(a => user.is_owner || (a.status !== 'pendente' && a.status !== 'recusado')).map(a => ({ id: a.id, professionalId: a.professional_id, professionalName: a.professional_name, serviceId: a.service_id, serviceName: a.service_name, clientName: a.client_name, clientPhone: a.client_phone || '', date: a.date, time: a.time, price: Number(a.price), commissionPct: Number(a.commission_pct), payment: a.payment, status: a.status || 'realizado' })),
     ownerCode: null
   };
 }
 function fail(res, status, message) { return res.status(status).json({ error: message }); }
-function cleanStatus(v) { return v === 'agendado' ? 'agendado' : 'realizado'; } function cleanPhone(v) { return String(v || '').replace(/[^0-9+()\- ]/g, '').trim().slice(0, 30); }
+function cleanStatus(v) { return ['agendado','pendente','recusado','cancelado','falta'].includes(v) ? v : 'realizado'; } function cleanPhone(v) { return String(v || '').replace(/[^0-9+()\- ]/g, '').trim().slice(0, 30); }
 
 function cleanEmail(v) { const e = String(v || '').trim().toLowerCase(); if (!e) return ''; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null; } async function sendResetEmail(email, name, link) { const key = process.env.BREVO_API_KEY; if (!key) throw new Error('BREVO_API_KEY ausente'); const sender = process.env.BREVO_SENDER_EMAIL || 'app@jpenergiaprojetos.com.br'; const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ sender: { name: 'Agenda e Caixa Lumina', email: sender }, to: [{ email, name }], subject: 'Redefinir sua senha - Agenda e Caixa Lumina', htmlContent: '<p>Olá, ' + name + '.</p><p>Recebemos um pedido para redefinir sua senha no Agenda e Caixa Lumina.</p><p><a href="' + link + '">Clique aqui para criar uma senha nova</a></p><p>O link vale por 1 hora e só pode ser usado uma vez. Se você não pediu, ignore este e-mail.</p>', textContent: 'Para criar uma senha nova no Agenda e Caixa Lumina, abra este link (vale por 1 hora, uso único): ' + link }) }); if (!r.ok) throw new Error('Brevo ' + r.status); } async function createUser({ name, role, isOwner, commission, password, email, mustChangePassword }) {
   const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
@@ -166,8 +166,8 @@ export default async function handler(req, res) {
       await sql`UPDATE appointments SET professional_id = ${professionalId}, service_id = ${svcs[0].id}, service_name = ${svcs[0].name}, client_name = ${String(body.clientName || '').trim()}, client_phone = ${cleanPhone(body.clientPhone)}, date = ${body.date}, time = ${String(body.time || '')}, price = ${price}, commission_pct = ${Number(pros[0].commission)}, payment = ${String(body.payment || 'Pix')}, status = ${cleanStatus(body.status)} WHERE id = ${Number(body.id)}`;
       return res.json(await bootstrap(user));
     }
-    if (action === 'deleteAppointment') {
-      if (user.is_owner) await sql`DELETE FROM appointments WHERE id = ${Number(body.id)}`;
+    if (action === 'confirmPending' || action === 'rejectPending') { if (!user.is_owner) return fail(res, 403, 'Somente a dona pode confirmar ou recusar agendamentos pendentes.'); const novoStatus = action === 'confirmPending' ? 'agendado' : 'recusado'; const upd = await sql`UPDATE appointments SET status = ${novoStatus} WHERE id = ${Number(body.id)} AND status = 'pendente' RETURNING id`; if (!upd[0]) return fail(res, 404, 'Agendamento pendente nao encontrado.'); return res.json(await bootstrap(user)); }     if (action === 'deleteAppointment') {
+      if (action === 'deleteAppointment') { if (user.is_owner) await sql`DELETE FROM appointments WHERE id = ${Number(body.id)}`;
       else await sql`DELETE FROM appointments WHERE id = ${Number(body.id)} AND professional_id = ${user.id}`;
       return res.json(await bootstrap(user));
     }
