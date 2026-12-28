@@ -26,7 +26,7 @@ function checkPassword(password, user) {
   return candidate.length === stored.length && crypto.timingSafeEqual(candidate, stored);
 }
 function publicUser(u) {
-  return { id: u.id, name: u.name, role: u.role, isOwner: !!u.is_owner, commission: Number(u.commission), email: u.email || '', mustChangePassword: !!u.must_change_password };
+  return { id: u.id, name: u.name, role: u.role, isOwner: !!u.is_owner, commission: Number(u.commission), email: u.email || '', mustChangePassword: !!u.must_change_password, whatsapp: u.whatsapp || '' };
 }
 async function ensureDb() {
   await sql`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, name_key TEXT UNIQUE NOT NULL, role TEXT NOT NULL, is_owner BOOLEAN NOT NULL DEFAULT FALSE, commission NUMERIC NOT NULL DEFAULT 50, password_hash TEXT NOT NULL, salt TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
@@ -34,7 +34,7 @@ async function ensureDb() {
   await sql`CREATE TABLE IF NOT EXISTS appointments (id SERIAL PRIMARY KEY, professional_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, service_id INT REFERENCES services(id) ON DELETE SET NULL, service_name TEXT NOT NULL, client_name TEXT NOT NULL DEFAULT '', client_phone TEXT NOT NULL DEFAULT '', date DATE NOT NULL, time TEXT NOT NULL DEFAULT '', price NUMERIC NOT NULL DEFAULT 0, commission_pct NUMERIC NOT NULL DEFAULT 50, payment TEXT NOT NULL DEFAULT 'Pix', status TEXT NOT NULL DEFAULT 'realizado', created_by INT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
   await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'realizado'`;   await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS client_phone TEXT NOT NULL DEFAULT ''`;
   await sql`CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)`;
-  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT`; await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE`; await sql`CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (lower(email)) WHERE email IS NOT NULL AND email <> ''`; await sql`CREATE TABLE IF NOT EXISTS password_resets (token_hash TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL, used_at TIMESTAMPTZ)`; await sql`DELETE FROM appointments WHERE date < ((now() AT TIME ZONE 'America/Manaus')::date - 90)`; await sql`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT`; await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp TEXT NOT NULL DEFAULT ''`; await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE`; await sql`CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (lower(email)) WHERE email IS NOT NULL AND email <> ''`; await sql`CREATE TABLE IF NOT EXISTS password_resets (token_hash TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL, used_at TIMESTAMPTZ)`; await sql`DELETE FROM appointments WHERE date < ((now() AT TIME ZONE 'America/Manaus')::date - 90)`; await sql`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
   if (INITIAL_OWNER_CODE) {
     await sql`INSERT INTO settings (key, value) VALUES ('owner_code', ${INITIAL_OWNER_CODE}) ON CONFLICT (key) DO NOTHING`;
   }
@@ -93,12 +93,12 @@ async function bootstrap(user) {
 function fail(res, status, message) { return res.status(status).json({ error: message }); }
 function cleanStatus(v) { return ['agendado','pendente','recusado','cancelado','falta'].includes(v) ? v : 'realizado'; } function cleanPhone(v) { return String(v || '').replace(/[^0-9+()\- ]/g, '').trim().slice(0, 30); }
 
-function cleanEmail(v) { const e = String(v || '').trim().toLowerCase(); if (!e) return ''; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null; } async function sendResetEmail(email, name, link) { const key = process.env.BREVO_API_KEY; if (!key) throw new Error('BREVO_API_KEY ausente'); const sender = (process.env.EMAIL_FROM || process.env.BREVO_SENDER_EMAIL) || 'app@jpenergiaprojetos.com.br'; const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ sender: { name: 'Agenda e Caixa Lumina', email: sender }, to: [{ email, name }], subject: 'Redefinir sua senha - Agenda e Caixa Lumina', htmlContent: '<p>Olá, ' + name + '.</p><p>Recebemos um pedido para redefinir sua senha no Agenda e Caixa Lumina.</p><p><a href="' + link + '">Clique aqui para criar uma senha nova</a></p><p>O link vale por 1 hora e só pode ser usado uma vez. Se você não pediu, ignore este e-mail.</p>', textContent: 'Para criar uma senha nova no Agenda e Caixa Lumina, abra este link (vale por 1 hora, uso único): ' + link }) }); if (!r.ok) throw new Error('Brevo ' + r.status); } async function createUser({ name, role, isOwner, commission, password, email, mustChangePassword }) {
+function cleanEmail(v) { const e = String(v || '').trim().toLowerCase(); if (!e) return ''; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null; } async function sendResetEmail(email, name, link) { const key = process.env.BREVO_API_KEY; if (!key) throw new Error('BREVO_API_KEY ausente'); const sender = (process.env.EMAIL_FROM || process.env.BREVO_SENDER_EMAIL) || 'app@jpenergiaprojetos.com.br'; const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ sender: { name: 'Agenda e Caixa Lumina', email: sender }, to: [{ email, name }], subject: 'Redefinir sua senha - Agenda e Caixa Lumina', htmlContent: '<p>Olá, ' + name + '.</p><p>Recebemos um pedido para redefinir sua senha no Agenda e Caixa Lumina.</p><p><a href="' + link + '">Clique aqui para criar uma senha nova</a></p><p>O link vale por 1 hora e só pode ser usado uma vez. Se você não pediu, ignore este e-mail.</p>', textContent: 'Para criar uma senha nova no Agenda e Caixa Lumina, abra este link (vale por 1 hora, uso único): ' + link }) }); if (!r.ok) throw new Error('Brevo ' + r.status); } async function createUser({ name, role, isOwner, commission, password, email, mustChangePassword, whatsapp }) {
   const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
   if (cleanName.length < 2) throw new Error('Informe o nome.');
   if (!password || String(password).length < 4) throw new Error('A senha precisa ter pelo menos 4 caracteres.');
   const cleanEmailValue = cleanEmail(email); if (cleanEmailValue === null) throw new Error('Informe um e-mail válido.'); const pw = newPassword(password);
-  const rows = await sql`INSERT INTO users (name, name_key, role, is_owner, commission, password_hash, salt, email, must_change_password) VALUES (${cleanName}, ${cleanName.toLowerCase()}, ${role}, ${!!isOwner}, ${commission}, ${pw.hash}, ${pw.salt}, ${cleanEmailValue || null}, ${!!mustChangePassword}) RETURNING *`;
+  const rows = await sql`INSERT INTO users (name, name_key, role, is_owner, commission, password_hash, salt, email, must_change_password, whatsapp) VALUES (${cleanName}, ${cleanName.toLowerCase()}, ${role}, ${!!isOwner}, ${commission}, ${pw.hash}, ${pw.salt}, ${cleanEmailValue || null}, ${!!mustChangePassword}, ${String(whatsapp || '').replace(/\D/g, '')}) RETURNING *`;
   return rows[0];
 }
 
@@ -182,7 +182,7 @@ export default async function handler(req, res) {
       const role = ROLES.includes(body.role) ? body.role : 'manicure';
       const commission = body.commission === '' || body.commission == null ? (role === 'manicure' ? 60 : 50) : Number(body.commission);
       const password = body.password ? String(body.password) : crypto.randomBytes(12).toString('hex');
-      try { await createUser({ name: body.name, role, isOwner: false, commission, password, email: body.email, mustChangePassword: true }); }
+      try { await createUser({ name: body.name, role, isOwner: false, commission, password, email: body.email, mustChangePassword: true, whatsapp: body.whatsapp }); }
       catch (e) {
         if (String(e.message || '').includes('duplicate') || String(e.message || '').includes('unique')) return fail(res, 409, 'Já existe uma conta com esse nome.');
         return fail(res, 400, e.message);
@@ -194,7 +194,7 @@ export default async function handler(req, res) {
       if (cleanName.length < 2) return fail(res, 400, 'Informe o nome.');
       const role = body.isOwner ? 'dona' : (ROLES.includes(body.role) ? body.role : 'manicure');
       try {
-        await sql`UPDATE users SET name = ${cleanName}, name_key = ${cleanName.toLowerCase()}, role = ${role}, commission = ${Number(body.commission) || 0} WHERE id = ${Number(body.id)}`;
+        await sql`UPDATE users SET whatsapp = ${String(body.whatsapp || '').replace(/\D/g, '')}, name = ${cleanName}, name_key = ${cleanName.toLowerCase()}, role = ${role}, commission = ${Number(body.commission) || 0} WHERE id = ${Number(body.id)}`;
       } catch (e) { return fail(res, 409, 'Já existe uma conta com esse nome.'); }
       if (body.email !== undefined) { const em = cleanEmail(body.email); if (em === null) return fail(res, 400, 'Informe um e-mail válido.'); await sql`UPDATE users SET email = ${em || null} WHERE id = ${Number(body.id)}`; } if (body.password) {
         if (String(body.password).length < 4) return fail(res, 400, 'A senha precisa ter pelo menos 4 caracteres.');
