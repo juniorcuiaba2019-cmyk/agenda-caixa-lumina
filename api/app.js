@@ -13,7 +13,7 @@ const SEED_SERVICES = [
 ];
 const ROLES = ['manicure','pedicure','nail designer','cabeleireira','designer de sobrancelhas','lash designer','maquiadora','esteticista','depiladora','massoterapeuta','podóloga','outra'];
 
-function hashPassword(password, salt) {
+function norm(v){return String(v||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');} function hashPassword(password, salt) {
   return crypto.scryptSync(String(password), salt, 64).toString('hex');
 }
 function newPassword(password) {
