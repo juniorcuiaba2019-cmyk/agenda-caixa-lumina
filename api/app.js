@@ -224,12 +224,11 @@ export default async function handler(req, res) {
       await sql`DELETE FROM services WHERE id = ${Number(body.id)}`;
       return res.json(await bootstrap(user));
     }
-    if (action === 'changeOwnerCode') {return fail(res,410,'O código da dona foi removido. Use e-mail e senha.');}if (action === 'deleteSelf') {
-      await sql`DELETE FROM users WHERE id = ${user.id}`;
-      res.setHeader('Set-Cookie', 'lumina_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
-      return res.json({ user: null });
-    }
-    return fail(res, 400, 'Ação desconhecida.');
+    if (action === 'changeOwnerCode') {return fail(res,410,'O código da dona foi removido. Use e-mail e senha.');}if (action === 'deleteSelf') {return fail(res,410,'Excluir conta pelo app foi removido. Fale com o suporte JP.');}
+      
+      
+      
+    return fail(res,400,'Ação desconhecida.');
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: 'Erro no servidor. Tente novamente em instantes.' });
