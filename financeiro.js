@@ -1,12 +1,12 @@
 /* Lumina — área da dona: estoque, contas, despesas, fornecedores, pacotes, clientes, WhatsApp e relatório */
 (function(){
-let D=null;
+let D=null;const isOwnerNow=()=>{try{return typeof S!=='undefined'&&!!(S&&S.user&&S.user.isOwner);}catch(e){return false;}};const removeFin=()=>{D=null;window.__FIN=null;const b=document.getElementById('finNavBtn');if(b)b.remove();const p=document.getElementById('finPanel');if(p)p.remove();};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>Number(v)||0;
 const brl=v=>'R$ '+n(v).toFixed(2).replace('.',',');
 const dstr=v=>v?String(v).slice(0,10).split('-').reverse().join('/'):'—';
 const today=()=>new Date().toISOString().slice(0,10);
-async function load(){try{const r=await fetch('/api/financeiro');if(!r.ok)return false;D=await r.json();window.__FIN=D;return true;}catch(e){return false;}}
+async function load(){if(!isOwnerNow()){removeFin();return false;}try{const r=await fetch('/api/financeiro');if(!r.ok){removeFin();return false;}D=await r.json();window.__FIN=D;return true;}catch(e){return false;}}
 async function post(body){const r=await fetch('/api/financeiro',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){alert(j.error||'Erro ao salvar');return;}D=j;window.__FIN=D;render();}
 function feeFor(method,amount){const f=D.fees||{};const pct=method==='Cartão de crédito'?n(f.credit_fee):method==='Cartão de débito'?n(f.debit_fee):method==='Pix'?n(f.pix_fee):0;return +(n(amount)*pct/100).toFixed(2);}
 function periodRange(kind){const t=new Date();const y=t.getFullYear(),m=t.getMonth();if(kind==='mes')return[new Date(y,m,1),new Date(y,m+1,0)];const d=t.getDate();return d<=15?[new Date(y,m,1),new Date(y,m,15)]:[new Date(y,m,16),new Date(y,m+1,0)];}
@@ -34,7 +34,7 @@ function reportHtml(kind){const t=totals(kind);const[a,b]=periodRange(kind);
  <p>Venda de produtos: <b>${brl(t.sales)}</b><br>Pacotes/clube: <b>${brl(t.packs)}</b><br>Contas recebidas: <b>${brl(t.rec)}</b><br>Total entradas: <b>${brl(t.entradas)}</b></p>
  <p>Contas pagas: <b>${brl(t.pag)}</b><br>Compras/fornecedores: <b>${brl(t.compras)}</b><br>Contas fixas${kind==='mes'?'':' (metade da quinzena)'}: <b>${brl(t.fixed)}</b><br>Taxas de cartão/Pix: <b>${brl(t.fees)}</b><br>Total saídas: <b>${brl(t.saidas)}</b></p>
  <p style="font-size:18px">Saldo do fluxo de caixa: <b>${brl(t.saldo)}</b></p>`;}
-function render(){
+function render(){if(!isOwnerNow()){removeFin();return;}
  let p=document.getElementById('finPanel');if(!p){p=document.createElement('div');p.id='finPanel';p.style.cssText='position:fixed;inset:0;overflow:auto;background:radial-gradient(1200px 600px at 50% -10%,#2a2118,#0d0b09);color:#f7ecd2;z-index:9999;padding:16px;font-family:system-ui';document.body.appendChild(p);}
  const low=D.stock.filter(s=>n(s.qty)<=n(s.min_qty));
  const stockCost=D.stock.reduce((s,x)=>s+n(x.qty)*n(x.cost),0),stockResale=D.stock.reduce((s,x)=>s+n(x.qty)*n(x.resale_price),0);
@@ -86,7 +86,7 @@ function render(){
   else if(act==='usePack'){await post({action:'usePackage',id});}
  });
 }
-function inject(){
+function inject(){if(!isOwnerNow()){removeFin();return;}
  if(!D||document.getElementById('finNavBtn'))return;
  const btns=[...document.querySelectorAll('button')];
  const ajustes=btns.find(b=>/Ajustes/.test(b.textContent));
@@ -94,5 +94,5 @@ function inject(){
  const b=document.createElement('button');b.id='finNavBtn';b.textContent='📦 Estoque';b.className=ajustes.className;b.onclick=async()=>{await load();render();};
  ajustes.parentElement.insertBefore(b,ajustes);
 }
-let tries=0;const boot=async()=>{if(await load()){inject();new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});setInterval(async()=>{if(await load())inject();},60000);}else if(++tries<24)setTimeout(boot,5000);};boot();
+new MutationObserver(()=>{if(isOwnerNow()){if(D)inject();}else removeFin();}).observe(document.body,{childList:true,subtree:true});let tries=0;const boot=async()=>{if(await load()){inject();setInterval(async()=>{if(await load())inject();else removeFin();},60000);}else if(++tries<24)setTimeout(boot,5000);else setInterval(async()=>{if(isOwnerNow()&&await load())inject();},5000);};boot();
 })();
