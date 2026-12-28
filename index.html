@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agenda e Caixa Lumina</title>
+<title>Agenda e Caixa Lumina</title><style>.pw-eye-wrap{position:relative;display:block}.pw-eye-wrap>input{width:100%;box-sizing:border-box;padding-right:52px!important}.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-width:44px;padding:0;border:0;background:transparent;font-size:22px;cursor:pointer;z-index:2}.pw button{min-width:44px;min-height:44px}</style><script>(function(){function addEye(i){if(i.dataset.eye||!i.parentNode||i.closest('.pw'))return;i.dataset.eye=1;var w=document.createElement('span');w.className='pw-eye-wrap';i.parentNode.insertBefore(w,i);w.appendChild(i);var b=document.createElement('button');b.type='button';b.className='pw-eye';b.textContent='👁️';b.setAttribute('aria-label','Mostrar senha');b.onclick=function(){var show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'🙈':'👁️';b.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');i.focus()};w.appendChild(b)}function scan(){document.querySelectorAll('input[type="password"]').forEach(addEye)}new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',scan);scan()})();</script>
 <meta name="description" content="Agenda e caixa da Lumina com login individual para cada profissional.">
 <meta name="theme-color" content="#0a0a0a"><meta name="app-version" content="2026-12-28-1">
 <meta name="mobile-web-app-capable" content="yes">
