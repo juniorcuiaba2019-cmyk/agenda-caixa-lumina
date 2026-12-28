@@ -171,7 +171,7 @@ export default async function handler(req, res) {
       else await sql`DELETE FROM appointments WHERE id = ${Number(body.id)} AND professional_id = ${user.id}`;
       return res.json(await bootstrap(user));
     }
-    if (action === 'updateMyEmail') { const email = cleanEmail(body.email); if (!email) return fail(res, 400, 'Informe um e-mail válido.'); await sql`UPDATE users SET email = ${email} WHERE id = ${user.id}`; const rows = await sql`SELECT * FROM users WHERE id = ${user.id}`; return res.json(await bootstrap(rows[0])); } if (action === 'changeMyPassword') {
+    } if (action === 'updateMyEmail') { const email = cleanEmail(body.email); if (!email) return fail(res, 400, 'Informe um e-mail válido.'); await sql`UPDATE users SET email = ${email} WHERE id = ${user.id}`; const rows = await sql`SELECT * FROM users WHERE id = ${user.id}`; return res.json(await bootstrap(rows[0])); } if (action === 'changeMyPassword') {
       if (!body.password || String(body.password).length < 4) return fail(res, 400, 'A nova senha precisa ter pelo menos 4 caracteres.'); if (checkPassword(body.password, user)) return fail(res, 400, 'Crie uma senha diferente da senha temporária.');
       const pw = newPassword(body.password);
       await sql`UPDATE users SET password_hash = ${pw.hash}, salt = ${pw.salt}, must_change_password = FALSE WHERE id = ${user.id}`; user.must_change_password = false;
