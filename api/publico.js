@@ -26,7 +26,7 @@ export default async function handler(req,res){
   const day=await sql`SELECT a.time,COALESCE(s.duration_min,60) AS dur FROM appointments a LEFT JOIN services s ON s.id=a.service_id WHERE a.professional_id=${prof.id} AND a.date=${date} AND a.status IN ('agendado','pendente','realizado')`;
   const clash=day.some(a=>{const s=mins(a.time);return start<s+Number(a.dur||60)&&s<end});
   if(clash)return res.status(409).json({error:'Horario ja ocupado, escolha outro'});
-  await sql`INSERT INTO appointments(professional_id,service_id,service_name,client_name,client_phone,date,time,price,commission_pct,payment,status,created_by) VALUES(${prof.id},${svc.id},${svc.name},${name},${phone},${date},${time},${svc.price||0},${prof.commission_pct||0},'Pix','pendente',${prof.id})`;
+  await sql`INSERT INTO appointments(professional_id,service_id,service_name,client_name,client_phone,date,time,price,commission_pct,payment,status,created_by) VALUES(${prof.id},${svc.id},${svc.name},${name},${phone},${date},${time},${svc.price||0},${prof.commission||0},'Pix','pendente',${prof.id})`;
   return res.json({ok:true,origem:'online',status:'pendente'});
  }catch(e){console.error(e);return res.status(500).json({error:'Erro ao agendar'});}
 }
