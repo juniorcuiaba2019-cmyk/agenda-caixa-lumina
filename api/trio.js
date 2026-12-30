@@ -7,7 +7,7 @@ async function owner(req){const t=cookies(req).lumina_session;if(!t)return null;
 async function ensure(){
  await sql`CREATE TABLE IF NOT EXISTS settings(key text PRIMARY KEY,value text)`;
  await sql`CREATE TABLE IF NOT EXISTS client_packages(id serial PRIMARY KEY,client_name text,phone text,service_name text,total_sessions int,used_sessions int DEFAULT 0,amount numeric,payment text,created_at timestamptz DEFAULT now())`;
- await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS validade date`;
+ await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS client_name text`;await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS phone text`;await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS service_name text`;await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS total_sessions int`;await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS used_sessions int DEFAULT 0`;await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS amount numeric`;await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS payment text`;await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS validade date`;
  await sql`ALTER TABLE client_packages ADD COLUMN IF NOT EXISTS sale_appointment_id int`;
  await sql`CREATE TABLE IF NOT EXISTS trio_package_uses(id serial PRIMARY KEY,package_id int,appointment_id int,created_at timestamptz DEFAULT now())`;
  await sql`ALTER TABLE services ADD COLUMN IF NOT EXISTS duration_min int DEFAULT 60`;
