@@ -34,6 +34,6 @@ function render(){
  el.querySelectorAll('[data-use]').forEach(b=>b.onclick=async()=>{try{D=await api({action:'usePackage',id:+b.dataset.use,professionalId:+document.getElementById('prof-'+b.dataset.use).value});render()}catch(e){msg(e.message)}});
  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este pacote e lancamentos dele?'))return;try{D=await api({action:'deletePackage',id:+b.dataset.del});render()}catch(e){msg(e.message)}});
 }
-async function init(){try{D=await api();}catch(e){return}css();const b=document.createElement('button');b.id='trioBtn';b.textContent='Recorrencia';b.onclick=async()=>{try{D=await api()}catch(e){}open=true;render()};document.body.appendChild(b)}
+async function init(){css();const tick=async()=>{let b=document.getElementById('trioBtn');try{D=await api()}catch(e){if(b)b.remove();open=false;render();return}if(!b){b=document.createElement('button');b.id='trioBtn';b.style.width='auto';b.textContent='Recorrencia';b.onclick=async()=>{try{D=await api()}catch(e){return}open=true;render()};document.body.appendChild(b)}};tick();setInterval(tick,5000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
