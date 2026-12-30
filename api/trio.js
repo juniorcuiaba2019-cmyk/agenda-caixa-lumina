@@ -22,7 +22,7 @@ async function data(){
  const today=new Date(ymd(new Date())+'T12:00:00');
  const returnClients=rows.map(r=>({...r,days:Math.floor((today-new Date(r.last_date+'T12:00:00'))/864e5)})).filter(r=>r.days>=30).sort((a,b)=>b.days-a.days);
  const packages=await sql`SELECT id,client_name,phone,service_name,total_sessions,used_sessions,amount::float AS amount,payment,validade::text AS validade FROM client_packages ORDER BY id DESC`;
- const professionals=await sql`SELECT id,name,commission_pct::float AS commission FROM users WHERE is_owner=false ORDER BY name`;
+ const professionals=await sql`SELECT id,name,commission::float AS commission FROM users WHERE is_owner=false ORDER BY name`;
  const services=await sql`SELECT id,name,price::float AS price,COALESCE(duration_min,60) AS duration_min FROM services ORDER BY name`;
  return {online:{enabled:m.trio_online_enabled!=='0',leadHours:Number(m.trio_online_lead_hours||0)},tomorrow,tomorrowAppts,returnClients,packages,professionals,services};
 }
@@ -48,7 +48,7 @@ export default async function handler(req,res){
    const prof=(await sql`SELECT * FROM users WHERE id=${Number(b.professionalId)} AND is_owner=false`)[0];
    if(!prof)return res.status(400).json({error:'Escolha a profissional'});
    const sessionValue=Number(p.amount)/p.total_sessions;
-   const appt=await sql`INSERT INTO appointments(professional_id,service_name,client_name,client_phone,date,time,price,commission_pct,payment,status,created_by) VALUES(${prof.id},${p.service_name+' (pacote)'},${p.client_name},${p.phone||''},${ymd(new Date())},${new Date().toTimeString().slice(0,5)},${sessionValue},${prof.commission_pct||0},'Pacote','realizado',${u.id}) RETURNING id`;
+   const appt=await sql`INSERT INTO appointments(professional_id,service_name,client_name,client_phone,date,time,price,commission_pct,payment,status,created_by) VALUES(${prof.id},${p.service_name+' (pacote)'},${p.client_name},${p.phone||''},${ymd(new Date())},${new Date().toTimeString().slice(0,5)},${sessionValue},${prof.commission||0},'Pacote','realizado',${u.id}) RETURNING id`;
    await sql`UPDATE client_packages SET used_sessions=used_sessions+1 WHERE id=${p.id}`;
    await sql`INSERT INTO trio_package_uses(package_id,appointment_id) VALUES(${p.id},${appt[0].id})`;
   }else if(b.action==='deletePackage'){
