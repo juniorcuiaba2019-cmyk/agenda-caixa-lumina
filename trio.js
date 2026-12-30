@@ -1,0 +1,39 @@
+/* Trio de recorrencia - somente dona (Lumina) */
+(function(){
+'use strict';
+let D=null,open=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const tel=p=>{let d=String(p||'').replace(/\D/g,'');if(d&&!d.startsWith('55'))d='55'+d;return d};
+const wa=(p,m)=>'https://wa.me/'+tel(p)+'?text='+encodeURIComponent(m);
+const fmtD=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'-';
+async function api(body){const r=await fetch('/api/trio',{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Erro');return j}
+function css(){if(document.getElementById('trioCss'))return;const s=document.createElement('style');s.id='trioCss';s.textContent='#trioBtn{position:fixed;right:14px;bottom:86px;z-index:9998;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:12px 16px;font-weight:700;box-shadow:0 4px 16px #0004;max-width:92vw}#trioPanel{position:fixed;inset:0;z-index:9999;background:#0008;overflow:auto;padding:12px;box-sizing:border-box}#trioPanel .box{background:#fff;color:#222;max-width:760px;margin:20px auto;border-radius:16px;padding:16px;box-sizing:border-box;overflow-x:hidden}#trioPanel h3{margin:18px 0 8px;color:#6d28d9}#trioPanel input,#trioPanel select{width:100%;padding:10px;margin:4px 0;border:1px solid #ccc;border-radius:10px;box-sizing:border-box}#trioPanel button,#trioPanel a.btn{background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 14px;display:inline-block;text-decoration:none;margin:4px 4px 4px 0;cursor:pointer}#trioPanel .ghost{background:#eee;color:#333}#trioPanel .card{border:1px solid #e5e0f5;border-radius:12px;padding:10px;margin:8px 0;word-break:break-word}#trioPanel .alerta{background:#fff7e6;border-color:#f0c36d}#trioPanel label{font-size:13px;font-weight:600}';document.head.appendChild(s)}
+function alerts(p){const left=p.total_sessions-p.used_sessions;const out=[];if(left<=1)out.push('Saldo baixo: '+left+' sessao(oes)');if(p.validade){const days=Math.ceil((new Date(p.validade+'T12:00')-new Date())/864e5);if(days<0)out.push('Vencido em '+fmtD(p.validade));else if(days<=7)out.push('Vence em '+days+' dia(s) ('+fmtD(p.validade)+')')}return out}
+function render(){
+ let el=document.getElementById('trioPanel');if(el)el.remove();if(!open||!D)return;
+ const link=location.origin+'/agendar.html';
+ const profOpts=D.professionals.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
+ const servOpts=D.services.map(s=>'<option value="'+esc(s.name)+'">'+esc(s.name)+'</option>').join('');
+ el=document.createElement('div');el.id='trioPanel';
+ el.innerHTML='<div class="box"><button class="ghost" id="tClose" style="float:right">Fechar</button><h2>Recorrencia (somente dona)</h2>'
+ +'<h3>1. Agendamento online</h3><label><input type="checkbox" id="tOn" style="width:auto" '+(D.online.enabled?'checked':'')+'> Link online ligado</label><label>Antecedencia minima (horas)<input type="number" min="0" max="720" id="tLead" value="'+D.online.leadHours+'"></label><button id="tSaveOnline">Salvar online</button><div class="card">Link publico da cliente:<br><b>'+esc(link)+'</b><br><button id="tCopy">Copiar link</button></div>'
+ +'<h3>2. Lembrete de amanha ('+fmtD(D.tomorrow)+')</h3>'+(D.tomorrowAppts.length?D.tomorrowAppts.map(a=>'<div class="card"><b>'+esc(a.client_name)+'</b> - '+esc(a.time)+' - '+esc(a.service_name)+' com '+esc(a.professional_name||'')+'<br>'+(tel(a.phone)?'<a class="btn" target="_blank" rel="noopener" href="'+wa(a.phone,'Ola '+a.client_name+'! Passando para lembrar do seu horario amanha ('+fmtD(a.date)+') as '+a.time+' - '+a.service_name+' no Lumina. Pode confirmar?')+'">WhatsApp lembrete</a>':'Sem WhatsApp cadastrado')+'</div>').join(''):'<p>Nenhum agendamento amanha.</p>')
+ +'<h3>Retorno de clientes sumidas</h3><label>Periodo<select id="tRetDays"><option value="30">30 dias</option><option value="45">45 dias</option></select></label><div id="tRet"></div>'
+ +'<h3>3. Pacote / clube</h3><label>Cliente<input id="pClient" placeholder="Nome da cliente"></label><label>WhatsApp<input id="pPhone" placeholder="DDD + numero"></label><label>Servico<select id="pService">'+servOpts+'</select></label><label>Sessoes<input type="number" id="pSessions" value="4" min="1"></label><label>Valor total (R$)<input type="number" id="pValue" step="0.01" min="0"></label><label>Validade<input type="date" id="pValid"></label><label>Forma de pagamento<select id="pPay"><option>Pix</option><option>Dinheiro</option><option>Cartao de credito</option><option>Cartao de debito</option></select></label><button id="pSell">Vender pacote (entra no caixa)</button>'
+ +D.packages.map(p=>{const al=alerts(p);return '<div class="card'+(al.length?' alerta':'')+'"><b>'+esc(p.client_name)+'</b> - '+esc(p.service_name)+'<br>Saldo: '+(p.total_sessions-p.used_sessions)+' de '+p.total_sessions+' | Valor: '+money(p.amount)+' | Validade: '+fmtD(p.validade)+(al.length?'<br><b>Alerta:</b> '+esc(al.join('; ')):'')+'<br><label>Profissional da sessao<select id="prof-'+p.id+'">'+profOpts+'</select></label><button data-use="'+p.id+'">Usar sessao concluida (baixa saldo + comissao)</button><button class="ghost" data-del="'+p.id+'">Excluir pacote</button></div>'}).join('')
+ +'<p id="tMsg"></p></div>';
+ document.body.appendChild(el);
+ const msg=t=>{document.getElementById('tMsg').textContent=t};
+ const drawRet=()=>{const days=+document.getElementById('tRetDays').value;const list=D.returnClients.filter(c=>c.days>=days);document.getElementById('tRet').innerHTML=list.length?list.map(c=>'<div class="card"><b>'+esc(c.name)+'</b> - ultima visita '+fmtD(c.last_date)+' ('+c.days+' dias)<br>'+(tel(c.phone)?'<a class="btn" target="_blank" rel="noopener" href="'+wa(c.phone,'Ola '+c.name+'! Sentimos sua falta no Lumina. Que tal agendar um horario? '+link)+'">WhatsApp retorno</a>':'Sem WhatsApp')+'</div>').join(''):'<p>Nenhuma cliente nesse periodo.</p>'};
+ drawRet();document.getElementById('tRetDays').onchange=drawRet;
+ document.getElementById('tClose').onclick=()=>{open=false;render()};
+ document.getElementById('tCopy').onclick=async()=>{try{await navigator.clipboard.writeText(link);msg('Link copiado.')}catch(e){msg(link)}};
+ document.getElementById('tSaveOnline').onclick=async()=>{try{D=await api({action:'saveOnline',enabled:document.getElementById('tOn').checked,leadHours:+document.getElementById('tLead').value});render()}catch(e){msg(e.message)}};
+ document.getElementById('pSell').onclick=async()=>{try{D=await api({action:'sellPackage',client:document.getElementById('pClient').value,phone:document.getElementById('pPhone').value,service:document.getElementById('pService').value,sessions:+document.getElementById('pSessions').value,amount:+document.getElementById('pValue').value,validade:document.getElementById('pValid').value,payment:document.getElementById('pPay').value});render()}catch(e){msg(e.message)}};
+ el.querySelectorAll('[data-use]').forEach(b=>b.onclick=async()=>{try{D=await api({action:'usePackage',id:+b.dataset.use,professionalId:+document.getElementById('prof-'+b.dataset.use).value});render()}catch(e){msg(e.message)}});
+ el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este pacote e lancamentos dele?'))return;try{D=await api({action:'deletePackage',id:+b.dataset.del});render()}catch(e){msg(e.message)}});
+}
+async function init(){try{D=await api();}catch(e){return}css();const b=document.createElement('button');b.id='trioBtn';b.textContent='Recorrencia';b.onclick=async()=>{try{D=await api()}catch(e){}open=true;render()};document.body.appendChild(b)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
